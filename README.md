@@ -44,6 +44,26 @@
 
    程式用相對路徑找 `keywords.txt` 和 `sources.txt`，站在別的資料夾執行會找不到檔案。
 
+## 互動介面
+
+`app.py` 是本機用的互動介面（Streamlit），在瀏覽器裡依來源、關鍵字、最低分數、日期和主題（AI／總經）篩選新聞，看各來源則數和關鍵字命中次數的長條圖，用卡片或表格瀏覽結果。只在自己的電腦上跑，沒有部署到網路上。
+
+1. 第一次使用，先在專案資料夾建立 `.venv` 並安裝套件：
+
+   ```
+   python -m venv .venv
+   .\.venv\Scripts\pip.exe install -r requirements.txt
+   ```
+
+2. 啟動：
+
+   ```
+   .\.venv\Scripts\streamlit.exe run app.py
+   ```
+
+3. 瀏覽器打開 http://localhost:8501 （通常會自己打開）。
+4. 要關閉時，在執行它的終端機按 Ctrl+C；只關瀏覽器分頁不會停止它。
+
 ## 使用的套件
 
 - [feedparser](https://pypi.org/project/feedparser/) 6.0.14：解析 RSS
