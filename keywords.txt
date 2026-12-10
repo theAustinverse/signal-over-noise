@@ -1,0 +1,31 @@
+# 關鍵字：一行一個，可以是多個字的詞組（例如 interest rates）。# 開頭的行是註解，程式會跳過。
+# 比對的是「整個字」，所以單數和複數要分開寫。
+# 2026-12-07 Austin 確認：保留原本 12 個，再加 11 個，共 23 個。
+# 2026-12-10 Austin 加 Fed、FOMC、ChatGPT、Anthropic，共 27 個。
+# 2026-12-10 Austin 刪掉 Federal Reserve（對到的多半是 Fed 行政新聞稿），共 26 個。
+AI
+artificial intelligence
+OpenAI
+Nvidia
+chips
+inflation
+interest rate
+interest rates
+tariff
+tariffs
+central bank
+central banks
+economy
+economic
+recession
+GDP
+trade
+stocks
+markets
+Taiwan
+semiconductor
+TSMC
+Fed
+FOMC
+ChatGPT
+Anthropic

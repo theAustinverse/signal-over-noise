@@ -1,0 +1,626 @@
+# Signal over Noise 逐行筆記
+
+每完成一段程式，就把新加的程式逐行用白話說明寫在這裡，最後附 3 題。題目的答案不寫在這份檔案，你在對話裡回答，我們一起對。
+
+執行方法：在 VS Code 終端機先進到這個資料夾，再執行程式。
+
+```
+cd "你放專案的路徑\signal-over-noise"
+python signal_over_noise.py
+```
+
+用 Download ZIP 下載的話，解壓縮後的資料夾名稱是 `signal-over-noise-main`。
+
+要先 `cd` 進來，是因為程式用 `"keywords.txt"` 這種沒有寫資料夾的檔名去找檔案，Python 會在「你現在所在的資料夾」裡找。站在別的資料夾執行，就會出現 `FileNotFoundError`（找不到檔案）。
+
+---
+
+## 第 1 段：讀設定檔（2026-12-07）
+
+### 這段要解決的問題
+
+關鍵字和新聞來源以後會常常改。把它們寫在兩個文字檔裡，改設定的時候就不用動程式。程式要做的事只有一件：把文字檔讀進來，變成 Python 能用的資料。
+
+### 檔名為什麼不叫 `signal.py`
+
+Python 本身有一個內建模組就叫 `signal`。程式要 `import` 東西時，會先在自己所在的資料夾找，所以檔案如果取名 `signal.py`，可能蓋掉內建的那一個，出現很難懂的錯誤。換成 `signal_over_noise.py` 就不會撞名。
+
+### 逐行說明
+
+```python
+# Signal over Noise：每日 AI 與全球經濟新聞簡報
+```
+`#` 後面是註解，寫給人看的，Python 執行時整行跳過。
+
+```python
+def read_lines(filename):
+```
+- `def` 是「定義一個函式」。函式就像一份食譜：先寫好做法，取個名字，之後要用時叫名字就好，不用每次重寫。
+- `read_lines` 是我們取的名字。
+- 括號裡的 `filename` 是參數，也就是食譜的材料欄。呼叫時放進什麼檔名，`filename` 就代表那個檔名。
+- 最後的冒號 `:` 表示「下面縮排的那幾行，都屬於這個函式」。Python 靠**縮排**（行首的空格）判斷哪些程式屬於哪一塊，所以縮排不能亂改。
+
+```python
+    lines = []
+```
+- 建一個空的清單（list），取名 `lines`，用來裝讀到的每一行。
+- `[]` 是空清單，像一個還沒放東西的盒子。
+- `=` 的意思是「把右邊的東西貼上左邊的名字」，不是數學的等於。
+
+```python
+    with open(filename, encoding="utf-8") as f:
+```
+- `open(...)` 打開檔案，`f` 是我們拿到的那個「打開的檔案」。
+- `encoding="utf-8"` 告訴 Python 檔案裡的文字是用 UTF-8 編碼存的。電腦存的其實是一串數字，編碼是「數字對應到哪個字」的對照表。Windows 不指定的話，可能用別的對照表，中文就會變亂碼或直接報錯。
+- `with ... as f:` 的意思是：下面縮排的區塊做完，自動把檔案關掉。檔案一直開著不關，會占用系統資源，有時其他程式也不能改它。
+
+```python
+        for line in f:
+```
+- `for` 迴圈：對 `f` 裡面的每一行，各做一次下面縮排的事。
+- 每做一次，`line` 就換成下一行的文字。
+
+```python
+            line = line.strip()
+```
+- `.strip()` 去掉這一行頭尾的空白和換行字元。
+- 為什麼要去：檔案裡每一行最後都有一個看不見的換行字元 `\n`。不去掉的話，`"AI\n"` 和 `"AI"` 對電腦來說是兩個不同的字串。
+- 去完之後，用 `=` 把新的結果貼回 `line` 這個名字上。
+
+```python
+            if line == "" or line.startswith("#"):
+                continue
+```
+- `if` 條件成立，才做下面縮排的事。
+- `line == ""`：這一行是空的。`==` 是「比較是否相等」，跟上面「貼名字」的 `=` 不一樣。
+- `line.startswith("#")`：這一行是不是 `#` 開頭，也就是設定檔裡的註解。
+- `or`：兩個條件只要有一個成立，整個就成立。
+- `continue`：這一行不要了，直接跳去處理下一行，下面的 `append` 不會執行。
+
+```python
+            lines.append(line)
+```
+`.append(...)` 把這一行加到清單 `lines` 的最後面。能走到這裡，代表它不是空行、也不是註解。
+
+```python
+    return lines
+```
+- `return` 把結果交回給呼叫這個函式的地方，函式也在這裡結束。
+- 注意縮排：它和 `with` 對齊，代表要等整個檔案讀完、`with` 區塊結束之後才執行。
+
+```python
+keywords = read_lines("keywords.txt")
+feeds = read_lines("feeds.txt")
+```
+- 這兩行沒有縮排，不屬於函式，程式從這裡開始真正執行。上面的 `def` 只是把食譜寫好，還沒開始煮。
+- 呼叫 `read_lines`，第一次材料放 `"keywords.txt"`，第二次放 `"feeds.txt"`。
+- 函式 `return` 回來的清單，分別貼上 `keywords` 和 `feeds` 兩個名字。
+
+```python
+print("關鍵字", len(keywords), "個：", keywords)
+print("新聞來源", len(feeds), "個")
+```
+- `print` 把東西顯示在畫面上；用逗號隔開的東西會依序印出，中間自動加一個空格。
+- `len(...)` 算清單裡有幾個東西。
+- 這兩行是檢查用的：先確認讀到的東西對了，再往下寫。
+
+### 執行結果（2026-12-07 實際跑過）
+
+```
+關鍵字 8 個： ['AI', 'artificial intelligence', 'OpenAI', 'Nvidia', 'inflation', 'interest rate', 'tariff', 'central bank']
+新聞來源 7 個
+```
+
+`keywords.txt` 裡的 8 個關鍵字是暫放的範例，還沒經過你確認。週二開始計分之前，要改成你自己的。
+
+### 第 1 段的 3 題
+
+1. 把 `line = line.strip()` 這一行刪掉，`keywords` 印出來會變成什麼樣子？為什麼？
+2. `if` 裡面為什麼用 `==`，不用 `=`？兩個各在做什麼？
+3. 如果 `return lines` 往右多縮排一層，變成跟 `lines.append(line)` 對齊，函式會回傳什麼？為什麼？
+
+---
+
+## 第 2 段：抓 RSS（2026-12-07）
+
+### 這段要解決的問題
+
+`feeds.txt` 裡只有網址。這一段要拿著每個網址，到網路上把新聞抓回來，每則只留三樣東西：標題、連結、日期，最後把 8 個來源的新聞合成一個清單。
+
+### 第 1 段有一處搬家
+
+第 1 段最下面那幾行 `keywords = ...` 和 `print`，搬進了新的 `main()` 函式。程式的寫法變成：上面全部是函式（食譜），最下面才真正開始執行。內容沒有改。
+
+### 逐行說明
+
+```python
+import time
+
+import feedparser
+```
+- `import` 是把別人寫好的工具箱拿進來用。
+- `time` 是 Python 內建的，裝好 Python 就有，這裡用它把日期排成「月/日」。
+- `feedparser` 是另外安裝的套件，專門讀 RSS。RSS 的內容是一種有固定格式的文字（XML），自己一個字一個字拆很麻煩，feedparser 幫我們拆好。
+- 內建的和另外裝的分開寫，中間空一行，讀的人一看就知道哪個需要另外安裝。
+
+```python
+def fetch_feed(url):
+    feed = feedparser.parse(url)
+```
+- 定義函式 `fetch_feed`，材料是一個網址 `url`。
+- `feedparser.parse(url)`：連上這個網址，把 RSS 抓下來，拆成 Python 好用的樣子，貼上名字 `feed`。
+- 點 `.` 的意思是「某某裡面的」：`feedparser.parse` 就是「feedparser 工具箱裡面的 parse 工具」。
+
+```python
+    if len(feed.entries) == 0:
+        print("警告：這個來源一則新聞都沒抓到：", url)
+```
+- `feed.entries` 是這個來源的新聞清單，一則新聞就是清單裡的一筆。
+- 一則都沒有，就印警告，讓你知道是哪個來源出問題。
+- 為什麼不會當掉：網址打錯或沒網路時，feedparser 不會讓程式停掉，而是回傳一個空的 `entries`。我實際測過：網址不存在時回傳 0 則（狀態碼 404）；主機不存在時也是 0 則。
+- 為什麼只看「是不是 0 則」：feedparser 另外有個 `bozo` 標記，代表格式有點小問題。Fed 的來源就會被標記（它宣告的編碼和實際不同），但 20 則都正常讀到。只看 `bozo` 會誤報，所以改看「有沒有抓到東西」。
+
+```python
+    news_list = []
+    for entry in feed.entries:
+```
+- 準備一個空清單，用來裝整理好的新聞。
+- 對每一則新聞做一次下面的事；每做一次，`entry` 就換成下一則。
+
+```python
+        published = entry.get("published_parsed")
+```
+- `entry` 是一則新聞，它像一個 dict：用名字（鍵）查值。
+- `published_parsed` 是 feedparser 幫我們拆好的發布時間，裡面是年、月、日、時、分、秒等 9 個數字。
+- 為什麼用 `.get(...)`，不用 `entry["published_parsed"]`：用中括號查一個不存在的名字，程式會出錯停掉（`KeyError`）；`.get` 查不到時回傳 `None`，程式繼續跑。不是每個來源都保證有日期，這樣比較安全。
+- `None` 是 Python 表示「什麼都沒有」的特別值。
+
+```python
+        if published is None:
+            date = "--/--"
+        else:
+            date = time.strftime("%m/%d", published)
+```
+- `is None`：檢查是不是「什麼都沒有」。
+- 沒有日期，`date` 就放 `"--/--"`，簡報上會顯示 `[--/--]`。這樣寬度和 `[12/07]` 一樣，一看就知道是「這則沒有日期」，不會以為程式漏印。（2026-12-07 依 Austin 的修改，原本放空字串 `""`，會顯示成 `[]`。）
+- `else`：上面的條件不成立時，改做這一塊。
+- `time.strftime("%m/%d", published)`：把 9 個數字排成你指定的格式。`%m` 是兩位數的月、`%d` 是兩位數的日，中間的 `/` 照原樣放，結果像 `"12/07"`。
+- 注意：這個時間是世界標準時間（UTC），台灣快 8 小時，所以 UTC 下午 4 點以後發的新聞，日期會比台灣早一天（DESIGN.md 第九節有記）。
+
+```python
+        news = {
+            "title": entry.get("title", ""),
+            "link": entry.get("link", ""),
+            "date": date,
+        }
+```
+- 用大括號 `{}` 建一個 dict，三組「名字: 值」，用逗號隔開。可以拆成好幾行寫，比較好讀。
+- `entry.get("title", "")`：`.get` 的第二個材料是「查不到時用什麼代替」。標題查不到就用空字串，不用 `None`，之後拿來比對文字比較不會出錯。
+- 最後一組後面也加逗號，Python 允許，之後要再加一組時比較不會漏。
+
+```python
+        news_list.append(news)
+    return news_list
+```
+- 把這則整理好的新聞加到清單最後面。
+- 所有新聞都處理完（`for` 結束）才 `return`，注意縮排和 `for` 對齊。
+
+```python
+def fetch_all(feeds):
+    all_news = []
+    for url in feeds:
+        news_list = fetch_feed(url)
+        all_news.extend(news_list)
+    return all_news
+```
+- 對 `feeds` 裡的每一個網址，呼叫一次 `fetch_feed`，拿回那個來源的新聞清單。
+- `.extend(...)`：把另一個清單裡的東西**一個一個**倒進來。
+- 和 `.append(...)` 的差別：`append` 是把整個清單當成**一個東西**放進來，會變成「清單裡面裝清單」。這裡要的是一則一則新聞排在一起，所以用 `extend`。
+
+```python
+def main():
+    keywords = read_lines("keywords.txt")
+    feeds = read_lines("feeds.txt")
+    print("關鍵字", len(keywords), "個，新聞來源", len(feeds), "個")
+```
+- `main` 是主流程，照順序叫其他函式做事。看這個函式，就看得懂整支程式在做什麼。
+- `keywords` 今天還沒用到，週二計分才會用；先印個數，確認有讀到。
+
+```python
+    all_news = fetch_all(feeds)
+    print("一共抓到", len(all_news), "則新聞")
+    for news in all_news:
+        print("[" + news["date"] + "]", news["title"])
+```
+- 抓回所有新聞，印出總數，再一則一則印出「[日期] 標題」。
+- `"[" + news["date"] + "]"`：`+` 用在文字上是「接起來」，`"[" + "12/07" + "]"` 變成 `"[12/07]"`。
+- 這裡用中括號 `news["date"]` 沒問題，因為這個 dict 是我們自己做的，一定有 `"date"`。
+
+```python
+main()
+```
+- 上面全部都只是寫好食譜，這一行才真正開始煮：呼叫 `main`。
+- 沒有縮排，所以不屬於任何函式。
+
+### 執行結果（2026-12-07 實際跑過）
+
+```
+關鍵字 12 個，新聞來源 8 個
+一共抓到 201 則新聞
+[12/04] Federal Reserve Board announces approval of application by First Bancorp
+[12/01] Federal Reserve Board finalizes rule that will allow U.S. banks and credit unions to use intermediaries to transfer funds through the FedNow® Service, the Federal Reserve’s instant payments infrastructure
+...
+[12/06] Flash floods tear through villages in Indonesia’s Aceh
+```
+
+8 個來源都有抓到，沒有出現警告。新聞每天會變，你跑出來的標題和數量會不一樣。
+
+### 第 2 段的 3 題
+
+1. 把 `all_news.extend(news_list)` 改成 `all_news.append(news_list)`，`len(all_news)` 會變成多少？為什麼？
+2. 某則新聞沒有發布時間，`entry.get("published_parsed")` 會回傳什麼？如果改寫成 `entry["published_parsed"]`，會發生什麼事？
+3. 把最後一行 `main()` 刪掉再執行，畫面上會看到什麼？為什麼？
+
+### 2026-12-10 補充：日期搬進 `get_date`
+
+為了讓每個函式維持 15 行以內，`fetch_feed` 裡處理日期的那 5 行搬出來，變成一個小函式 `get_date`。判斷的邏輯跟上面逐行說明的一樣，只是寫法改成直接 `return`：
+
+```python
+def get_date(entry):
+    published = entry.get("published_parsed")
+    if published is None:
+        return "--/--"
+    return time.strftime("%m/%d", published)
+```
+- 沒有日期：直接回傳 `"--/--"`，函式在這裡結束，下面那行不會執行。所以不需要 `else`。
+- 有日期：才會走到最後一行，回傳排好的「月/日」。
+- `fetch_feed` 的 dict 裡改成 `"date": get_date(entry)`：把這則新聞交給 `get_date`，拿回來的日期直接放進 dict。
+
+`main` 開頭原本印「關鍵字 23 個，新聞來源 8 個」的那一行拿掉了，同樣是為了 15 行的限制。
+
+### 2026-12-10 補充：抓不到的來源直接跳過
+
+```python
+    if len(feed.entries) == 0:
+        print("警告：這個來源抓不到新聞，跳過：", url)
+        return []
+```
+- 多了 `return []`：一則都沒抓到，就回傳空清單，函式在這裡結束，下面的程式都不跑。
+- 為什麼要加：2026-12-10 在 `feeds.txt` 暫時加了 3 個錯的網址實測。主機不存在（`https://www.example.invalid/rss.xml`）和網址不存在（BBC 一個不存在的 feed）都只印警告，程式照常跑完；但格式不對的 `not-a-url` 會讓程式中斷，錯誤是 `IndexError: list index out of range`。原因是 `"not-a-url".split("/")` 只切出 1 段，取第 3 段 `[2]` 就取不到。加了 `return []` 之後，抓不到新聞就不會走到取網站名稱那一行，3 個錯的網址都只印一行提示，其他 8 個來源照常抓到 196 則。
+- `fetch_all` 拿到空清單，`extend` 進來什麼都沒加，所以不用改。
+
+### 2026-12-10 補充：每則新聞多記一個「來源」
+
+簡報每一行最後要寫來源，所以 `fetch_feed` 的 dict 多一組 `"source"`。
+
+```python
+            "source": url.split("/")[2].replace("www.", ""),
+```
+- `url.split("/")`：用 `/` 把網址切成好幾段，放進清單。`"https://www.cnbc.com/id/123"` 會切成 `["https:", "", "www.cnbc.com", "id", "123"]`。
+- `[2]`：取清單的第 3 個（Python 從 0 開始數），也就是網站名稱 `"www.cnbc.com"`。
+- `.replace("www.", "")`：把 `"www."` 換成空字串，也就是刪掉，剩下 `"cnbc.com"`。
+- 每則新聞都會算一次。同一個來源的結果都一樣，重複算有點浪費，但 8 個來源、約 200 則，速度感覺不出差別；直接寫在 dict 裡，`fetch_feed` 才能維持 15 行以內。
+- 為什麼不用 RSS 自己寫的名稱（`feed.feed.get("title")`）：2026-12-10 實際印出來，CNBC 寫的是 `US Top News and Analysis`，Al Jazeera 是一整句長標題，兩個 BBC 來源都叫 `BBC News`，放進簡報看不出是哪家。用網址比較短也比較一致。
+
+---
+
+## 第 3 段：清理與計分（2026-12-10）
+
+### 這段要解決的問題
+
+RSS 的標題有時會夾 HTML 標籤（例如 `<b>`）或多餘的空白，要先清乾淨，簡報才好看。接著要判斷一則新聞跟主題有沒有關係：數標題裡出現幾個關鍵字，數到的個數就是分數。
+
+比對有兩個規則：不分大小寫，而且要「整個字」對到。`"Officials said rates will rise"` 裡面有 `ai` 兩個字母（在 `said` 裡），但沒有 AI 這個字，不能算。
+
+### 逐行說明
+
+```python
+def clean_text(text):
+    result = ""
+    inside_tag = False
+```
+- `result` 是一個空字串，等一下把要留的字一個一個接上去。
+- `inside_tag` 記錄「現在是不是在標籤裡面」。`False` 是「否」，`True` 是「是」，這種只有兩種值的叫布林值（boolean）。一開始還沒遇到 `<`，所以是 `False`。
+
+```python
+    for char in text:
+```
+字串也可以用 `for` 跑，每次拿出一個字元，貼上名字 `char`。
+
+```python
+        if char == "<":
+            inside_tag = True
+        elif char == ">":
+            inside_tag = False
+        elif not inside_tag:
+            result = result + char
+```
+- 遇到 `<`：標籤開始，之後的字都不要。
+- `elif` 是「不然的話，如果……」。前面的條件不成立，才檢查這一個。
+- 遇到 `>`：標籤結束，下一個字開始又要留。
+- `not inside_tag`：`not` 把真假反過來，意思是「不在標籤裡」。這時候才把字接到 `result` 後面。
+- 三個條件都不成立，就是「在標籤裡的普通字」，什麼都不做，直接丟掉。
+- 例子：`"<b>Big</b> news"` 跑完，`result` 是 `"Big news"`。
+
+```python
+    return " ".join(result.split())
+```
+- `result.split()`：括號裡不放東西，會用「所有空白」切開，而且連續的空白當成一個，頭尾的空白也不要。`"Big   news "` 變成 `["Big", "news"]`。
+- `" ".join(清單)`：用一個空格把清單裡的字接回來，變成 `"Big news"`。
+- 兩個合在一起，效果就是「多餘的空白全部變成一個空格」。
+
+```python
+def simplify(text):
+    result = ""
+    for char in text.lower():
+```
+- 這是我另外加的小幫手，你的清單裡沒有它。`count_keywords` 要把標題和關鍵字都整理成同一種樣子才能比，同樣的整理要做兩次，所以抽出來寫成一個函式。
+- `text.lower()`：全部轉小寫，`"AI"` 和 `"ai"` 就一樣了。這就是「不分大小寫」。
+
+```python
+        if char.isalnum():
+            result = result + char
+        else:
+            result = result + " "
+```
+- `.isalnum()`：這個字元是不是字母或數字（alphabet + number）。
+- 是就留下；不是（標點、引號、連字號）就換成空格。
+- 為什麼要換：`"OpenAI's"` 變成 `"openai s"`，`"AI:"` 變成 `"ai "`，`"Nvidia-backed"` 變成 `"nvidia backed"`。不換的話，這些都對不到關鍵字。
+
+```python
+    return " " + " ".join(result.split()) + " "
+```
+- 中間那段和 `clean_text` 一樣，把連續空白併成一個。
+- 前後各加一個空格。這是整字比對的關鍵，下面說明。
+
+```python
+def count_keywords(text, keywords):
+    simple_text = simplify(text)
+    count = 0
+```
+- 先把標題整理好，存成 `simple_text`。
+- `count` 從 0 開始數。
+
+```python
+    for keyword in keywords:
+        if simplify(keyword) in simple_text:
+            count = count + 1
+    return count
+```
+- 每個關鍵字也整理一次：`"AI"` 變成 `" ai "`，前後有空格。
+- `A in B`：檢查字串 A 有沒有出現在字串 B 裡面。
+- 為什麼前後的空格能做到整字比對：`"Officials said rates will rise"` 整理後是 `" officials said rates will rise "`。要找的是 `" ai "`（前後有空格），`said` 裡的 `ai` 前面是 `s`、後面是 `d`，不是空格，所以對不到。
+- 標題頭尾也加了空格，所以就算 AI 是第一個字或最後一個字，前後一樣有空格，照樣對得到。
+- `count = count + 1`：對到一個，分數加 1。
+- 同一個關鍵字在標題出現兩次，也只算 1 分，因為每個關鍵字只檢查一次「有沒有」。
+
+### 第 3 段的 3 題
+
+1. `clean_text("<i>AI</i>  boom")` 會回傳什麼？請一步一步說出 `inside_tag` 什麼時候變 `True`、什麼時候變 `False`。
+2. 如果 `simplify` 最後不在前後加空格，只回傳 `" ".join(result.split())`，標題 `"AI chips sell out"` 還對得到 `AI` 嗎？`"Officials said rates will rise"` 會不會被誤判？為什麼？
+3. 標題是 `"Interest rates rise again"`，關鍵字清單裡同時有 `interest rate` 和 `interest rates`，`count_keywords` 會回傳幾分？為什麼不是 2 分？
+
+---
+
+## 第 4 段：篩選、去重複、排序（2026-12-10）
+
+### 這段要解決的問題
+
+有了分數之後：0 分的新聞跟主題無關，刪掉；同一則新聞可能同時出現在兩個來源，標題一模一樣的只留一則；最後分數高的排前面，最相關的先看到。
+
+### 逐行說明
+
+```python
+def keep_relevant(articles, keywords):
+    relevant = []
+    for article in articles:
+        article["score"] = count_keywords(article["title"], keywords)
+```
+- `relevant` 是空清單，裝要留下的新聞。
+- `article["score"] = ...`：在這則新聞的 dict 裡新增一組 `"score"`，值是 `count_keywords` 算出來的分數。dict 用中括號放一個新的名字，就是新增；名字已經有了，就是改值。
+
+```python
+        if article["score"] > 0:
+            relevant.append(article)
+    return relevant
+```
+- `>` 是「大於」。分數大於 0 才放進 `relevant`。
+- 0 分的不放，等於被篩掉。原本的清單沒有被刪改，我們是另外做一個新清單。
+
+```python
+def remove_duplicates(articles):
+    seen_titles = []
+    unique = []
+```
+- `seen_titles` 記錄看過哪些標題。
+- `unique` 裝不重複的新聞。
+
+```python
+    for article in articles:
+        if article["title"] not in seen_titles:
+            seen_titles.append(article["title"])
+            unique.append(article)
+    return unique
+```
+- `not in`：「不在裡面」。這個標題還沒看過，才做下面兩件事。
+- 先把標題記進 `seen_titles`，下次再遇到同樣的標題，`not in` 就不成立，那則會被跳過。
+- 再把這則新聞放進 `unique`。
+- 「完全相同」的意思：大小寫、標點都要一樣。`"AI boom"` 和 `"Ai boom"` 會被當成兩則。
+- 因為從前面往後看，留下的永遠是第一次出現的那一則。
+
+```python
+def get_score(article):
+    return article["score"]
+```
+- 另一個我加的小幫手。給它一則新聞，它回傳這則的分數。
+- 下面排序時要告訴 Python「拿什麼來比大小」，就是靠它。
+
+```python
+def sort_by_score(articles):
+    return sorted(articles, key=get_score, reverse=True)
+```
+- `sorted(清單)`：回傳一個排好順序的新清單。
+- `key=get_score`：排序時，每則新聞先丟進 `get_score`，用拿到的分數來比。注意 `get_score` 後面沒有括號：這裡是把函式本身交給 `sorted`，讓它自己去叫；加了括號會變成「現在馬上叫」，就錯了。
+- `reverse=True`：預設是小到大，`reverse=True` 反過來，大到小。
+- 同分的新聞，`sorted` 會維持原本的先後順序，所以同分時，`feeds.txt` 寫在前面的來源會排前面。
+
+### 第 4 段的 3 題
+
+1. `keep_relevant` 裡，如果把 `if article["score"] > 0:` 改成 `if article["score"] >= 0:`，結果會變成什麼？
+2. 兩則新聞的標題分別是 `"Nvidia shares jump"` 和 `"Nvidia shares jump."`（多一個句點），`remove_duplicates` 會留下幾則？為什麼？
+3. 把 `key=get_score` 寫成 `key=get_score()`，會發生什麼事？為什麼？
+
+---
+
+## 第 5 段：產生與儲存簡報（2026-12-10）
+
+### 這段要解決的問題
+
+把排好的新聞排成一行一則的文字，存成檔案，檔名帶今天的日期，每天跑一次就會留下一份。
+
+### 逐行說明
+
+```python
+def make_brief(articles):
+    if len(articles) == 0:
+        return "今天沒有符合關鍵字的新聞"
+```
+- 一則都沒有時，直接回傳一句說明，函式在這裡結束。
+- 不加的話，會存出一個空白檔案，打開來不知道是程式壞了還是真的沒新聞。
+
+```python
+    lines = []
+    for article in articles:
+        line = "[" + article["date"] + "] " + article["title"]
+        line = line + " - " + article["source"] + "（" + str(article["score"]) + "）"
+        lines.append(line)
+```
+- 每則新聞做出一行文字，放進 `lines`。
+- 第一行接出 `"[12/09] 標題"`。
+- 第二行在後面再接 `" - 來源（分數）"`。拆成兩行寫，只是因為一行太長不好讀。
+- `str(...)`：把數字變成文字。`+` 只能把文字接文字，`"（" + 2` 會出錯（`TypeError`），所以要先把 `2` 變成 `"2"`。
+
+```python
+    return "\n".join(lines)
+```
+- `"\n"` 是換行字元。用它把每一行接起來，變成一整段文字，每則各佔一行。
+
+```python
+def save_brief(text):
+    filename = "brief_" + time.strftime("%Y-%m-%d") + ".txt"
+```
+- `time.strftime` 只給格式、不給時間，就用「現在」。`%Y` 是四位數的年。
+- 結果像 `"brief_2026-12-10.txt"`。這是你電腦的時間，也就是台灣日期。
+
+```python
+    with open(filename, "w", encoding="utf-8") as f:
+        f.write(text + "\n")
+    return filename
+```
+- `"w"` 是寫入（write）。檔案不存在就新建；已經存在，舊內容會被蓋掉。所以同一天跑兩次，只會留最後一次。
+- `encoding="utf-8"`：標題裡有 `’`、`®` 這類字元，Windows 預設的編碼可能存不了，會出錯停掉。
+- `f.write(...)`：把文字寫進檔案，最後補一個換行。
+- 回傳檔名，`main` 才能印出「存成哪個檔」。
+
+### 第 5 段的 3 題
+
+1. `str(article["score"])` 如果拿掉 `str`，直接寫 `article["score"]`，程式會怎樣？為什麼？
+2. 同一天執行程式兩次，資料夾裡會有幾個 brief 檔？內容是哪一次的？
+3. `"\n".join(lines)` 改成 `" ".join(lines)`，簡報檔打開會長什麼樣子？
+
+---
+
+## 第 6 段：主流程（2026-12-10）
+
+### 這段要解決的問題
+
+把前面所有函式照順序串起來：讀設定、抓取、清理、評分篩選、去重複、排序、產生並存檔，最後在終端機印出前 10 則。每做完一步就印數量，跑的時候看得到每一步剩幾則。
+
+### 逐行說明
+
+```python
+    articles = fetch_all(feeds)
+    print("一共抓到", len(articles), "則新聞")
+```
+抓回所有新聞。名字從 `all_news` 改叫 `articles`，跟後面的函式一致。
+
+```python
+    for article in articles:
+        article["title"] = clean_text(article["title"])
+```
+每則新聞的標題換成清理過的版本。這是「清理」這一步，要在計分之前做，計分和去重複才會用到乾淨的標題。
+
+```python
+    articles = keep_relevant(articles, keywords)
+    print("篩選後剩", len(articles), "則")
+    articles = remove_duplicates(articles)
+    print("去重複後剩", len(articles), "則")
+    articles = sort_by_score(articles)
+```
+- 每一步都用同一個名字 `articles` 接住結果。右邊先算完，再把新清單貼回 `articles`，舊的就不用了。
+- 順序有講究：先篩選再去重複，去重複要比的新聞比較少。
+
+```python
+    filename = save_brief(make_brief(articles))
+    print("簡報已存成 " + filename + "，前 10 則：")
+    print(make_brief(articles[:10]))
+```
+- `save_brief(make_brief(articles))`：函式裡面再放一個函式，Python 從最裡面開始算。先用 `make_brief` 把全部新聞排成一段文字，再把這段文字交給 `save_brief` 存檔，最後拿回檔名。效果和分兩行寫 `brief = make_brief(articles)`、`filename = save_brief(brief)` 一樣，少一行，`main` 才能維持 15 行以內。
+- 這裡用 `+` 接文字，不用逗號：逗號會在中間自動加空格，`brief_2026-12-10.txt` 和「，」中間會多一個空格。
+- `articles[:10]`：清單切片，取前 10 個。不到 10 個就全部取，不會出錯。
+- 再呼叫一次 `make_brief`，只把前 10 則排成文字印出來。同一個函式重複用，不用另外寫。
+
+### 執行結果（2026-12-10 實際跑過）
+
+關鍵字的數量當天改了兩次，結果跟著變：
+
+| keywords.txt | 抓到 | 篩選後 | 去重複後 |
+|---|---|---|---|
+| 23 個（12/07 確認的版本） | 196 | 69 | 64 |
+| 27 個（加 Fed、FOMC、ChatGPT、Anthropic） | 196 | 76 | 71 |
+| 26 個（再刪掉 Federal Reserve，目前版本） | 196 | 65 | 60 |
+
+目前版本（26 個關鍵字）的畫面：
+
+```
+一共抓到 196 則新聞
+篩選後剩 65 則
+去重複後剩 60 則
+簡報已存成 brief_2026-12-10.txt，前 10 則：
+[11/30] Anthropic delays next AI model to work on safety and security, as stock markets head for worst month since March– as it happened - theguardian.com（3）
+[12/09] Federal Reserve Board and Federal Open Market Committee release economic projections from the December 8-9 FOMC meeting - federalreserve.gov（2）
+...
+```
+
+8 個來源都有抓到，沒有出現警告。新聞每天會變，你跑出來的數量和標題會不一樣。
+
+### 2026-12-10 補充：第一輪人工審核
+
+Austin 逐則看過這份 60 則的 brief（存檔在 `brief_2026-12-10_reviewed.txt`），把報導同一件事的新聞併在一起，共 40 個事件，保留 37 個、刪掉 3 個。刪掉的 3 則都只是標題碰到 trade、tariff、markets 這些字，內容和 AI 或總體經濟無關。這一輪程式不改，細節見 DESIGN.md 第十三節。
+
+### 第 6 段的 3 題
+
+1. 如果把清理標題的那個 `for` 迴圈移到 `remove_duplicates` 之後，哪幾步的結果可能會不一樣？為什麼？
+2. `articles[:10]` 在只剩 4 則新聞的時候會回傳什麼？程式會出錯嗎？
+3. `print("簡報已存成", filename)` 和 `print("簡報已存成 " + filename)` 印出來有什麼差別？
+
+### 2026-12-10 補充：最後一行改寫
+
+程式最後一行原本是：
+
+```python
+main()
+```
+
+改成：
+
+```python
+if __name__ == "__main__":
+    main()
+```
+
+起因：跑測試時，測試程式載入 `signal_over_noise.py`，最後一行的 `main()` 跟著執行，重新抓新聞並覆蓋了 `brief_2026-12-10.txt`。改完後程式變 151 行。
+
+補一題：
+
+4. 為什麼要寫 `if __name__ == "__main__"`？

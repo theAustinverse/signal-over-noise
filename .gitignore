@@ -1,0 +1,5 @@
+__pycache__/
+.venv/
+brief_*.txt
+brief_*.html
+.DS_Store
