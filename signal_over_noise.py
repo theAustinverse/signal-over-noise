@@ -133,7 +133,7 @@ def save_brief(text):
 # 依序執行每一個步驟
 def main():
     keywords = read_lines("keywords.txt")
-    feeds = read_lines("feeds.txt")
+    feeds = read_lines("sources.txt")
     articles = fetch_all(feeds)
     print("一共抓到", len(articles), "則新聞")
     for article in articles:

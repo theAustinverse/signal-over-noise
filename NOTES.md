@@ -90,10 +90,10 @@ def read_lines(filename):
 
 ```python
 keywords = read_lines("keywords.txt")
-feeds = read_lines("feeds.txt")
+feeds = read_lines("sources.txt")
 ```
 - 這兩行沒有縮排，不屬於函式，程式從這裡開始真正執行。上面的 `def` 只是把食譜寫好，還沒開始煮。
-- 呼叫 `read_lines`，第一次材料放 `"keywords.txt"`，第二次放 `"feeds.txt"`。
+- 呼叫 `read_lines`，第一次材料放 `"keywords.txt"`，第二次放 `"sources.txt"`。
 - 函式 `return` 回來的清單，分別貼上 `keywords` 和 `feeds` 兩個名字。
 
 ```python
@@ -125,7 +125,7 @@ print("新聞來源", len(feeds), "個")
 
 ### 這段要解決的問題
 
-`feeds.txt` 裡只有網址。這一段要拿著每個網址，到網路上把新聞抓回來，每則只留三樣東西：標題、連結、日期，最後把 8 個來源的新聞合成一個清單。
+`sources.txt` 裡只有網址。這一段要拿著每個網址，到網路上把新聞抓回來，每則只留三樣東西：標題、連結、日期，最後把 8 個來源的新聞合成一個清單。
 
 ### 第 1 段有一處搬家
 
@@ -220,7 +220,7 @@ def fetch_all(feeds):
 ```python
 def main():
     keywords = read_lines("keywords.txt")
-    feeds = read_lines("feeds.txt")
+    feeds = read_lines("sources.txt")
     print("關鍵字", len(keywords), "個，新聞來源", len(feeds), "個")
 ```
 - `main` 是主流程，照順序叫其他函式做事。看這個函式，就看得懂整支程式在做什麼。
@@ -462,7 +462,7 @@ def sort_by_score(articles):
 - `sorted(清單)`：回傳一個排好順序的新清單。
 - `key=get_score`：排序時，每則新聞先丟進 `get_score`，用拿到的分數來比。注意 `get_score` 後面沒有括號：這裡是把函式本身交給 `sorted`，讓它自己去叫；加了括號會變成「現在馬上叫」，就錯了。
 - `reverse=True`：預設是小到大，`reverse=True` 反過來，大到小。
-- 同分的新聞，`sorted` 會維持原本的先後順序，所以同分時，`feeds.txt` 寫在前面的來源會排前面。
+- 同分的新聞，`sorted` 會維持原本的先後順序，所以同分時，`sources.txt` 寫在前面的來源會排前面。
 
 ### 第 4 段的 3 題
 

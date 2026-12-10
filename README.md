@@ -10,7 +10,7 @@
 
 ## 功能
 
-- 讀取 `feeds.txt` 裡的 RSS 網址，抓下每則新聞的標題、連結、發布日期和來源網站
+- 讀取 `sources.txt` 裡的 RSS 網址，抓下每則新聞的標題、連結、發布日期和來源網站
 - 去掉標題裡的 HTML 標籤和多餘空白
 - 用 `keywords.txt` 的關鍵字比對標題（整字比對、不分大小寫），符合幾個關鍵字就得幾分，0 分的不收
 - 標題完全相同的新聞只留一則
@@ -34,14 +34,14 @@
    pip install -r requirements.txt
    ```
 
-3. 想改關鍵字或新聞來源，就編輯 `keywords.txt` 或 `feeds.txt`，一行一個，`#` 開頭的行是註解，程式會跳過，不用改程式。
+3. 想改關鍵字或新聞來源，就編輯 `keywords.txt` 或 `sources.txt`，一行一個，`#` 開頭的行是註解，程式會跳過，不用改程式。
 4. 在專案資料夾裡執行：
 
    ```
    python signal_over_noise.py
    ```
 
-   程式用相對路徑找 `keywords.txt` 和 `feeds.txt`，站在別的資料夾執行會找不到檔案。
+   程式用相對路徑找 `keywords.txt` 和 `sources.txt`，站在別的資料夾執行會找不到檔案。
 
 ## 使用的套件
 
@@ -54,7 +54,7 @@
 signal-over-noise/
 ├── signal_over_noise.py   主程式
 ├── keywords.txt           關鍵字，一行一個，可以是詞組
-├── feeds.txt              RSS 網址，一行一個
+├── sources.txt            RSS 網址，一行一個
 ├── requirements.txt       需要安裝的套件（feedparser 6.0.14）
 ├── DESIGN.md              設計決定與計畫
 ├── NOTES.md               每段程式的逐行說明
