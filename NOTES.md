@@ -625,9 +625,252 @@ if __name__ == "__main__":
 
 4. 為什麼要寫 `if __name__ == "__main__"`？
 
-## 7. 網頁版簡報（2026-12-10 晚上加）
 
-程式在存好文字版 `brief_日期.txt` 之後，另外存一份網頁版 `brief_日期.html`，並自動用瀏覽器打開。新增的函式是 `find_keywords`、`make_row`、`make_table`、`make_html`、`save_html`、`open_in_browser`、`clean_titles`、`save_all`，程式變成 222 行。
+### 2026-12-10 晚上補充：`main` 改寫
+
+加網頁版時，清理標題的迴圈搬進 `clean_titles`，存檔和印前 10 則搬進 `save_all`，`main` 多記三個則數。新的 `main` 見第 7 段，上面的逐行說明是改寫前的版本。
+
+---
+
+## 第 7 段：網頁版簡報（2026-12-10 晚上）
+
+### 這段要解決的問題
+
+文字版簡報只能在記事本裡看，標題也點不到原文。這一段另外做一份網頁版 `brief_日期.html`：上面是標題、日期和三個則數，下面是排名表格，標題可以點，點了開新分頁到原文。存好之後自動用瀏覽器打開。
+
+程式從 151 行變成 222 行。函式分成兩組：
+
+| 新函式 | 做什麼 |
+|---|---|
+| `find_keywords` | 找出標題命中哪些關鍵字 |
+| `make_row`、`make_table`、`make_html` | 由小到大組出網頁：一列、一個表格、一整頁 |
+| `save_html`、`open_in_browser` | 存檔、打開瀏覽器 |
+| `clean_titles`、`save_all` | 從 `main` 拆出來的兩小段，讓 `main` 維持 15 行以內 |
+
+有兩行的作用就是第 7 段的兩題自問，所以下面只說明那兩行的寫法，作用留給你在對話裡回答。
+
+### 逐行說明
+
+```python
+import html
+import pathlib
+import time
+import webbrowser
+```
+- 多載入 3 個 Python 內建的模組，不用另外安裝。
+- `html` 處理網頁文字，`pathlib` 處理檔案路徑，`webbrowser` 控制瀏覽器。
+- 照字母順序排，和原本的 `time` 放在一起；`feedparser` 是另外裝的套件，仍然空一行放在下面。
+
+```python
+def find_keywords(text, keywords):
+    simple_text = simplify(text)
+    found = []
+    for keyword in keywords:
+        if simplify(keyword) in simple_text:
+            found.append(keyword)
+    return found
+```
+- 和原本的 `count_keywords` 幾乎一樣，只差一點：原本是對到一個就 `count = count + 1`，現在是把對到的關鍵字放進清單 `found`。
+- 為什麼要改：網頁上要顯示「命中關鍵字」，只有數字不夠，要知道是哪幾個字。
+- 放進清單的是 `keyword`（`keywords.txt` 裡原本的寫法，例如 `Fed`），不是 `simplify` 過的 ` fed `，畫面上才好看。
+- 清單的順序跟著 `keywords.txt`。例如 `Fed raises interest rates` 會得到 `['interest rates', 'Fed']`，因為 `keywords.txt` 裡 `interest rates` 寫在 `Fed` 前面。
+
+```python
+def count_keywords(text, keywords):
+    return len(find_keywords(text, keywords))
+```
+- 「符合幾個」就是「符合的清單有多長」，所以直接拿 `find_keywords` 的結果算長度。
+- 比對的邏輯只寫在 `find_keywords` 一個地方，以後要改比對方式只改一處。
+- `count_keywords` 留著，是因為原本的 22 個測試會呼叫它。
+
+```python
+        article["keywords"] = find_keywords(article["title"], keywords)
+        article["score"] = count_keywords(article["title"], keywords)
+```
+- `keep_relevant` 多了第一行：每則新聞的 dict 多一個 `"keywords"`，裝命中的關鍵字清單，給網頁版用。
+- 同一個標題其實比對了兩次（`count_keywords` 裡面又呼叫一次 `find_keywords`）。分數也可以寫成 `len(article["keywords"])`，只比對一次。
+
+```python
+STYLE = "<style>body { font-family: sans-serif; line-height: 1.6; max-width: 960px; }</style>\n"
+```
+- 寫在所有函式外面的變數，每個函式都讀得到。
+- 名字全部大寫，是 Python 的習慣寫法，意思是「這個值設定好就不改」。
+- `<style>` 裡面是 CSS，只有三項：
+  - `font-family: sans-serif`：用無襯線字型，就是筆畫粗細一樣、沒有裝飾小腳的字。
+  - `line-height: 1.6`：行距是字高的 1.6 倍。
+  - `max-width: 960px`：內容最寬 960 像素，螢幕再寬也不會拉成一長條。
+
+```python
+def make_row(rank, article):
+    words = html.escape(", ".join(article["keywords"]))
+    link = html.escape(article["link"])
+    title = html.escape(article["title"])
+```
+- `", ".join(清單)`：用「逗號加空格」把清單接成一段文字。`['Fed', 'interest rates']` 變成 `"Fed, interest rates"`。
+- `html.escape(...)`：自問第 1 題。這裡只說它做了什麼：把文字裡的 `&` 換成 `&amp;`、`<` 換成 `&lt;`、`>` 換成 `&gt;`、`"` 換成 `&quot;`、`'` 換成 `&#x27;`。例如 `AT&T` 變成 `AT&amp;T`。
+- 先把三樣東西處理好、各放一個變數，下面組字串時比較短。
+
+```python
+    row = "<tr><td>" + str(rank) + "</td><td>" + str(article["score"]) + "</td>"
+    row = row + "<td>" + words + "</td><td>" + html.escape(article["source"]) + "</td>"
+    row = row + "<td>" + html.escape(article["date"]) + "</td>"
+```
+- HTML 表格的寫法：`<tr>` 到 `</tr>` 是一列（table row），裡面每個 `<td>` 到 `</td>` 是一格（table data）。
+- 一列有 6 格，照順序是名次、分數、命中關鍵字、來源、日期、標題。
+- `rank` 和 `score` 是數字，要先 `str(...)` 變成文字才能用 `+` 接，和第 5 段一樣。
+- 分三行接，寫法和 `make_brief` 一樣：每行在 `row` 後面再接一段，只是因為一行太長不好讀。
+
+```python
+    row = row + '<td><a href="' + link + '" target="_blank">' + title + "</a></td></tr>"
+    return row
+```
+- `<a href="網址">文字</a>` 是連結：畫面上顯示「文字」，點了就去「網址」。
+- `target="_blank"`：點了開一個新分頁，原本的簡報頁還在。它是 HTML 的屬性，不是 JavaScript。
+- 這行開頭用單引號 `'`：字串裡面要放 `href="`，有雙引號。外面如果也用雙引號，Python 會以為字串在 `href=` 那裡就結束了。外面換成單引號，裡面的雙引號就只是普通字元。
+- 最後補上 `</td></tr>`，把這一格和這一列都關起來。
+
+```python
+def make_table(articles):
+    lines = ["<table>"]
+    lines.append("<tr><th>名次</th><th>分數</th><th>命中關鍵字</th><th>來源</th><th>日期</th><th>標題</th></tr>")
+```
+- `<table>` 是表格的開頭。
+- 第一列是欄位名稱。`<th>`（table header）和 `<td>` 一樣是一格，只是瀏覽器會把它顯示成粗體、置中。
+
+```python
+    rank = 1
+    for article in articles:
+        lines.append(make_row(rank, article))
+        rank = rank + 1
+```
+- `rank` 是名次，從 1 開始，每做完一列加 1。
+- 新聞在 `main` 裡已經依分數排好，所以照順序數下去就是名次。同分的新聞名次不同，誰先誰後照 `sort_by_score` 的結果。
+
+```python
+    lines.append("</table>")
+    return "\n".join(lines)
+```
+- 加上表格的結尾，再用換行接成一整段文字，和 `make_brief` 最後一行的寫法一樣。
+
+```python
+def make_html(articles, counts):
+    today = time.strftime("%Y-%m-%d")
+    numbers = "抓取 " + str(counts[0]) + " 則 → 篩選後 " + str(counts[1]) + " 則 → 去重後 " + str(counts[2]) + " 則"
+```
+- `counts` 是 `main` 傳來的清單，裡面 3 個數字：`[抓到幾則, 篩選後幾則, 去重複後幾則]`。`counts[0]` 是第一個，因為清單從 0 開始數。
+- `numbers` 組出像 `抓取 197 則 → 篩選後 62 則 → 去重後 58 則` 的一句話。
+
+```python
+    page = '<!DOCTYPE html>\n<html lang="zh-Hant">\n<head>\n<meta charset="utf-8">\n'
+```
+- 一個網頁固定的開頭：
+  - `<!DOCTYPE html>`：告訴瀏覽器這是 HTML 網頁。
+  - `<html lang="zh-Hant">`：整頁的開頭，`zh-Hant` 是繁體中文。
+  - `<head>`：放「關於這一頁」的設定，不會直接顯示在畫面上。
+  - `<meta charset="utf-8">`：告訴瀏覽器用 UTF-8 讀這個檔，中文和 `→` 才不會變亂碼。
+- 外面用單引號，原因和 `make_row` 最後一行一樣。
+
+```python
+    page = page + "<title>Signal over Noise " + today + "</title>\n" + STYLE + "</head>\n<body>\n"
+    page = page + "<h1>Signal over Noise</h1>\n<p>" + today + "</p>\n<p>" + numbers + "</p>\n"
+    page = page + make_table(articles) + "\n</body>\n</html>\n"
+    return page
+```
+- `<title>`：瀏覽器分頁上顯示的名字。
+- 接上 `STYLE`，然後 `</head>` 關掉設定區，`<body>` 開始畫面上看得到的內容。
+- `<h1>` 是最大的標題，`<p>` 是一段文字（paragraph）。日期一段，三個數字一段。
+- 最後放表格，再用 `</body>`、`</html>` 把整頁關起來。
+
+```python
+def save_html(page):
+    filename = "brief_" + time.strftime("%Y-%m-%d") + ".html"
+    with open(filename, "w", encoding="utf-8") as f:
+        f.write(page)
+    return filename
+```
+- 和第 5 段的 `save_brief` 一樣，只差副檔名是 `.html`。
+- `page` 最後已經有換行，所以這裡不用像 `save_brief` 那樣再補 `"\n"`。
+- 同一天跑兩次，一樣只會留最後一次。
+
+```python
+def open_in_browser(filename):
+    url = pathlib.Path(filename).resolve().as_uri()
+    webbrowser.open(url)
+    return url
+```
+- 自問第 2 題就在這裡，作用留給你回答。這裡只說寫法：
+  - 第一行是一串「點」接起來的動作，從左到右做：先用 `pathlib.Path(filename)` 拿到一個東西，對它做 `.resolve()`，再對結果做 `.as_uri()`。
+  - 在你電腦上實際跑出來的 `url` 長這樣：`file:///C:/Users/Austin/Desktop/Other%20Files/.../brief_2026-12-10.html`。`%20` 是空格。
+- `return url`：把網址交回去。程式本身用不到，是給測試用的：測試把 `webbrowser.open` 換成一個只記下網址的假函式，再檢查網址對不對，這樣跑測試時不會真的開瀏覽器。
+
+```python
+def clean_titles(articles):
+    for article in articles:
+        article["title"] = clean_text(article["title"])
+```
+- 這三行原本寫在 `main` 裡，整段搬出來變成函式，`main` 才能多放幾行又不超過 15 行。
+- 沒有 `return`，`main` 卻拿得到清理過的標題：清單裡的每個 dict，`main` 和 `clean_titles` 拿到的是同一個，不是複製一份。在這裡改了 `article["title"]`，`main` 那邊看到的就是改過的。
+
+```python
+def save_all(articles, counts):
+    filename = save_brief(make_brief(articles))
+    print("簡報已存成 " + filename + "，前 10 則：")
+    print(make_brief(articles[:10]))
+```
+- 前三行原本也在 `main` 裡，原封不動搬過來，第 6 段已經說明過。
+
+```python
+    page_file = save_html(make_html(articles, counts))
+    print("網頁版已存成 " + page_file + "，正在打開瀏覽器")
+    open_in_browser(page_file)
+```
+- 先用 `make_html` 組出網頁，交給 `save_html` 存檔，拿回檔名，寫法和上面的 `save_brief(make_brief(...))` 一樣。
+- 變數叫 `page_file`，不叫 `html`：程式開頭 `import html` 已經用了 `html` 這個名字。這裡如果寫 `html = ...`，在這個函式裡 `html` 就變成檔名，`html.escape` 就叫不到了。
+- 最後把檔名交給 `open_in_browser`。
+
+```python
+def main():
+    keywords = read_lines("keywords.txt")
+    feeds = read_lines("sources.txt")
+    articles = fetch_all(feeds)
+    print("一共抓到", len(articles), "則新聞")
+    counts = [len(articles)]
+```
+- 前四行和第 6 段一樣，只有檔名從 `feeds.txt` 改成 `sources.txt`。
+- `counts = [len(articles)]`：做一個新清單，先放進第一個數字，抓到幾則。
+
+```python
+    clean_titles(articles)
+    articles = keep_relevant(articles, keywords)
+    print("篩選後剩", len(articles), "則")
+    counts.append(len(articles))
+    articles = remove_duplicates(articles)
+    print("去重複後剩", len(articles), "則")
+    counts.append(len(articles))
+```
+- `clean_titles(articles)`：原本的清理迴圈，現在一行。
+- 每一步印完數量，就用 `append` 把同一個數字放進 `counts`。做完這段，`counts` 裡就有 3 個數字。
+- 為什麼要另外存：`articles` 每一步都被換成新清單，舊的則數就不見了。網頁要同時顯示三個數字，所以當下就要記起來。
+
+```python
+    articles = sort_by_score(articles)
+    save_all(articles, counts)
+```
+- 排序之後，把新聞和三個數字一起交給 `save_all`，存兩種簡報、印前 10 則、打開網頁。
+- 整個 `main` 剛好 15 行。
+
+### 執行結果（2026-12-10 20:15 實際跑過）
+
+```
+一共抓到 197 則新聞
+篩選後剩 62 則
+去重複後剩 58 則
+簡報已存成 brief_2026-12-10.txt，前 10 則：
+（前 10 則省略）
+網頁版已存成 brief_2026-12-10.html，正在打開瀏覽器
+```
+
+網頁上的表格有 58 列，和 `brief_2026-12-10.txt` 的 58 行一樣多。
 
 ### 自問
 
