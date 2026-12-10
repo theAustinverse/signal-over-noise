@@ -85,17 +85,13 @@ def find_keywords(text, keywords):
             found.append(keyword)
     return found
 
-# 算一段文字符合幾個關鍵字
-def count_keywords(text, keywords):
-    return len(find_keywords(text, keywords))
-
 # ===== 第 4 段：篩選、去重複、排序 =====
 # 替每則新聞記下命中的關鍵字、算分數，只留下 1 分以上的
 def keep_relevant(articles, keywords):
     relevant = []
     for article in articles:
         article["keywords"] = find_keywords(article["title"], keywords)
-        article["score"] = count_keywords(article["title"], keywords)
+        article["score"] = len(article["keywords"])
         if article["score"] > 0:
             relevant.append(article)
     return relevant
@@ -138,8 +134,14 @@ def save_brief(text):
     return filename
 
 # ===== 第 6 段：產生網頁版簡報 =====
-# 網頁的樣式：字型、行距、最大寬度
-STYLE = "<style>body { font-family: sans-serif; line-height: 1.6; max-width: 960px; }</style>\n"
+# 網頁的樣式：字型、行距、最大寬度，表格的框線、對齊、內距和表頭底色
+STYLE = """<style>
+body { font-family: sans-serif; line-height: 1.6; max-width: 960px; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #ddd; }
+th { background: #f2f2f2; }
+</style>
+"""
 
 # 把一則新聞排成表格的一列：名次、分數、命中關鍵字、來源、日期、標題連結
 def make_row(rank, article):
@@ -155,7 +157,8 @@ def make_row(rank, article):
 # 把所有新聞排成一個表格，名次從 1 開始
 def make_table(articles):
     lines = ["<table>"]
-    lines.append("<tr><th>名次</th><th>分數</th><th>命中關鍵字</th><th>來源</th><th>日期</th><th>標題</th></tr>")
+    header = "<tr><th>名次</th><th>分數</th><th>命中關鍵字</th>"
+    lines.append(header + "<th>來源</th><th>日期</th><th>標題</th></tr>")
     rank = 1
     for article in articles:
         lines.append(make_row(rank, article))
@@ -163,14 +166,19 @@ def make_table(articles):
     lines.append("</table>")
     return "\n".join(lines)
 
-# 組出完整的網頁：標題、日期、三個數字、排名表格
+# 組出完整的網頁：標題、日期、三個數字、排名表格；沒有新聞時改成一句說明
 def make_html(articles, counts):
     today = time.strftime("%Y-%m-%d")
-    numbers = "抓取 " + str(counts[0]) + " 則 → 篩選後 " + str(counts[1]) + " 則 → 去重後 " + str(counts[2]) + " 則"
+    numbers = "抓取 " + str(counts[0]) + " 則 → 篩選後 " + str(counts[1]) + " 則"
+    numbers = numbers + " → 去重後 " + str(counts[2]) + " 則"
+    if len(articles) == 0:
+        content = "<p>今天沒有符合關鍵字的新聞</p>"
+    else:
+        content = make_table(articles)
     page = '<!DOCTYPE html>\n<html lang="zh-Hant">\n<head>\n<meta charset="utf-8">\n'
     page = page + "<title>Signal over Noise " + today + "</title>\n" + STYLE + "</head>\n<body>\n"
     page = page + "<h1>Signal over Noise</h1>\n<p>" + today + "</p>\n<p>" + numbers + "</p>\n"
-    page = page + make_table(articles) + "\n</body>\n</html>\n"
+    page = page + content + "\n</body>\n</html>\n"
     return page
 
 # 把網頁存成 brief_今天日期.html，回傳檔名

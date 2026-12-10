@@ -400,6 +400,10 @@ def count_keywords(text, keywords):
 2. 如果 `simplify` 最後不在前後加空格，只回傳 `" ".join(result.split())`，標題 `"AI chips sell out"` 還對得到 `AI` 嗎？`"Officials said rates will rise"` 會不會被誤判？為什麼？
 3. 標題是 `"Interest rates rise again"`，關鍵字清單裡同時有 `interest rate` 和 `interest rates`，`count_keywords` 會回傳幾分？為什麼不是 2 分？
 
+### 2026-12-10 晚上補充：`count_keywords` 已刪除
+
+網頁版要顯示命中哪些關鍵字，所以改寫成 `find_keywords`，回傳命中的關鍵字清單。第二輪審查時 `count_keywords` 刪掉了，分數改成清單的長度。上面的逐行說明和第 3 題是改寫前的版本，比對規則（`simplify`、前後加空格、整字比對）沒變。新寫法見第 7 段。
+
 ---
 
 ## 第 4 段：篩選、去重複、排序（2026-12-10）
@@ -469,6 +473,10 @@ def sort_by_score(articles):
 1. `keep_relevant` 裡，如果把 `if article["score"] > 0:` 改成 `if article["score"] >= 0:`，結果會變成什麼？
 2. 兩則新聞的標題分別是 `"Nvidia shares jump"` 和 `"Nvidia shares jump."`（多一個句點），`remove_duplicates` 會留下幾則？為什麼？
 3. 把 `key=get_score` 寫成 `key=get_score()`，會發生什麼事？為什麼？
+
+### 2026-12-10 晚上補充：計分那一行改寫
+
+`keep_relevant` 裡的 `article["score"] = count_keywords(...)` 改成兩行：先 `article["keywords"] = find_keywords(...)` 記下命中的關鍵字，再 `article["score"] = len(article["keywords"])`。dict 新增一組資料的寫法和上面說明的一樣。見第 7 段。
 
 ---
 
@@ -638,7 +646,7 @@ if __name__ == "__main__":
 
 文字版簡報只能在記事本裡看，標題也點不到原文。這一段另外做一份網頁版 `brief_日期.html`：上面是標題、日期和三個則數，下面是排名表格，標題可以點，點了開新分頁到原文。存好之後自動用瀏覽器打開。
 
-程式從 151 行變成 222 行。函式分成兩組：
+程式從 151 行變成 222 行；同晚第二輪審查修改後是 230 行。新函式分成四組：
 
 | 新函式 | 做什麼 |
 |---|---|
@@ -676,29 +684,33 @@ def find_keywords(text, keywords):
 - 清單的順序跟著 `keywords.txt`。例如 `Fed raises interest rates` 會得到 `['interest rates', 'Fed']`，因為 `keywords.txt` 裡 `interest rates` 寫在 `Fed` 前面。
 
 ```python
-def count_keywords(text, keywords):
-    return len(find_keywords(text, keywords))
-```
-- 「符合幾個」就是「符合的清單有多長」，所以直接拿 `find_keywords` 的結果算長度。
-- 比對的邏輯只寫在 `find_keywords` 一個地方，以後要改比對方式只改一處。
-- `count_keywords` 留著，是因為原本的 22 個測試會呼叫它。
-
-```python
         article["keywords"] = find_keywords(article["title"], keywords)
-        article["score"] = count_keywords(article["title"], keywords)
+        article["score"] = len(article["keywords"])
 ```
-- `keep_relevant` 多了第一行：每則新聞的 dict 多一個 `"keywords"`，裝命中的關鍵字清單，給網頁版用。
-- 同一個標題其實比對了兩次（`count_keywords` 裡面又呼叫一次 `find_keywords`）。分數也可以寫成 `len(article["keywords"])`，只比對一次。
+- `keep_relevant` 裡計分的地方改成這兩行。
+- 第一行：每則新聞的 dict 多一個 `"keywords"`，裝命中的關鍵字清單，給網頁版用。
+- 第二行：「符合幾個關鍵字」就是「命中清單有多長」，`len(...)` 算清單裡有幾個東西，就是分數。
+- 原本的 `count_keywords` 刪掉了（第二輪審查）：有了 `find_keywords` 之後，它只是在算同一張清單的長度，比對做了兩次。現在每個標題只比對一次，比對的規則也只寫在 `find_keywords` 一個地方。
 
 ```python
-STYLE = "<style>body { font-family: sans-serif; line-height: 1.6; max-width: 960px; }</style>\n"
+STYLE = """<style>
+body { font-family: sans-serif; line-height: 1.6; max-width: 960px; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #ddd; }
+th { background: #f2f2f2; }
+</style>
+"""
 ```
 - 寫在所有函式外面的變數，每個函式都讀得到。
 - 名字全部大寫，是 Python 的習慣寫法，意思是「這個值設定好就不改」。
-- `<style>` 裡面是 CSS，只有三項：
-  - `font-family: sans-serif`：用無襯線字型，就是筆畫粗細一樣、沒有裝飾小腳的字。
-  - `line-height: 1.6`：行距是字高的 1.6 倍。
-  - `max-width: 960px`：內容最寬 960 像素，螢幕再寬也不會拉成一長條。
+- 三個雙引號 `"""` 開頭、三個雙引號結尾，中間的字串可以跨好幾行，換行也算在字串裡。一般的 `"..."` 只能寫在一行。
+- `<style>` 裡面是 CSS，每一行是「要套用的對象 { 設定 }」：
+  - `body`：整頁。`font-family: sans-serif` 用無襯線字型，就是筆畫粗細一樣、沒有裝飾小腳的字；`line-height: 1.6` 行距是字高的 1.6 倍；`max-width: 960px` 內容最寬 960 像素，螢幕再寬也不會拉成一長條。
+  - `table`：`border-collapse: collapse` 把相鄰格子的框線合併成一條，不會變成兩條線。
+  - `th, td`：表頭格和一般格都套用。`text-align: left` 文字靠左；`padding: 6px 10px` 文字和格子邊緣上下留 6 像素、左右留 10 像素；`border-bottom: 1px solid #ddd` 每格底下畫一條 1 像素的淺灰實線，整列看起來就有一條底線。
+  - `th`：只有表頭。`background: #f2f2f2` 淺灰底色。
+  - `#ddd`、`#f2f2f2` 是顏色代碼，數字越接近 `f` 越亮，`#fff` 是白色。
+- 這幾行是第二輪審查加的，為了投影時表格看得清楚。
 
 ```python
 def make_row(rank, article):
@@ -732,10 +744,12 @@ def make_row(rank, article):
 ```python
 def make_table(articles):
     lines = ["<table>"]
-    lines.append("<tr><th>名次</th><th>分數</th><th>命中關鍵字</th><th>來源</th><th>日期</th><th>標題</th></tr>")
+    header = "<tr><th>名次</th><th>分數</th><th>命中關鍵字</th>"
+    lines.append(header + "<th>來源</th><th>日期</th><th>標題</th></tr>")
 ```
 - `<table>` 是表格的開頭。
-- 第一列是欄位名稱。`<th>`（table header）和 `<td>` 一樣是一格，只是瀏覽器會把它顯示成粗體、置中。
+- 第一列是欄位名稱。`<th>`（table header）和 `<td>` 一樣是一格，瀏覽器預設把它顯示成粗體、置中；`STYLE` 裡的 `text-align: left` 把它改成靠左。
+- 原本這一列寫在同一行，超過 100 個字元，投影時看不完，所以先把前三格放進 `header`，下一行再接後三格。
 
 ```python
     rank = 1
@@ -755,10 +769,22 @@ def make_table(articles):
 ```python
 def make_html(articles, counts):
     today = time.strftime("%Y-%m-%d")
-    numbers = "抓取 " + str(counts[0]) + " 則 → 篩選後 " + str(counts[1]) + " 則 → 去重後 " + str(counts[2]) + " 則"
+    numbers = "抓取 " + str(counts[0]) + " 則 → 篩選後 " + str(counts[1]) + " 則"
+    numbers = numbers + " → 去重後 " + str(counts[2]) + " 則"
 ```
 - `counts` 是 `main` 傳來的清單，裡面 3 個數字：`[抓到幾則, 篩選後幾則, 去重複後幾則]`。`counts[0]` 是第一個，因為清單從 0 開始數。
-- `numbers` 組出像 `抓取 197 則 → 篩選後 62 則 → 去重後 58 則` 的一句話。
+- `numbers` 組出像 `抓取 197 則 → 篩選後 62 則 → 去重後 58 則` 的一句話。拆成兩行接，原因和 `make_table` 的表頭一樣，原本一行超過 100 個字元。
+
+```python
+    if len(articles) == 0:
+        content = "<p>今天沒有符合關鍵字的新聞</p>"
+    else:
+        content = make_table(articles)
+```
+- 先決定頁面主體 `content` 要放什麼。
+- 一則都沒有時，放一句說明，和文字版 `make_brief` 的那句一樣，不要做出只有欄位名稱的空表格。
+- 有新聞才交給 `make_table` 做表格。
+- `else`：上面的 `if` 不成立時才做。`if` 和 `else` 兩邊只會走一邊，所以不管哪種情況，`content` 都會有值。
 
 ```python
     page = '<!DOCTYPE html>\n<html lang="zh-Hant">\n<head>\n<meta charset="utf-8">\n'
@@ -773,13 +799,13 @@ def make_html(articles, counts):
 ```python
     page = page + "<title>Signal over Noise " + today + "</title>\n" + STYLE + "</head>\n<body>\n"
     page = page + "<h1>Signal over Noise</h1>\n<p>" + today + "</p>\n<p>" + numbers + "</p>\n"
-    page = page + make_table(articles) + "\n</body>\n</html>\n"
+    page = page + content + "\n</body>\n</html>\n"
     return page
 ```
 - `<title>`：瀏覽器分頁上顯示的名字。
 - 接上 `STYLE`，然後 `</head>` 關掉設定區，`<body>` 開始畫面上看得到的內容。
 - `<h1>` 是最大的標題，`<p>` 是一段文字（paragraph）。日期一段，三個數字一段。
-- 最後放表格，再用 `</body>`、`</html>` 把整頁關起來。
+- 最後放上面決定好的 `content`（表格或那句說明），再用 `</body>`、`</html>` 把整頁關起來。
 
 ```python
 def save_html(page):
