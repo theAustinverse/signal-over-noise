@@ -139,7 +139,7 @@ STYLE = """<style>
 body { font-family: sans-serif; line-height: 1.6; max-width: 960px; }
 table { border-collapse: collapse; }
 th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #ddd; }
-th { background: #f2f2f2; }
+th { background: #f2f2f2; white-space: nowrap; }
 </style>
 """
 

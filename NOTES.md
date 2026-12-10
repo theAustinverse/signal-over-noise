@@ -697,7 +697,7 @@ STYLE = """<style>
 body { font-family: sans-serif; line-height: 1.6; max-width: 960px; }
 table { border-collapse: collapse; }
 th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #ddd; }
-th { background: #f2f2f2; }
+th { background: #f2f2f2; white-space: nowrap; }
 </style>
 """
 ```
@@ -708,7 +708,7 @@ th { background: #f2f2f2; }
   - `body`：整頁。`font-family: sans-serif` 用無襯線字型，就是筆畫粗細一樣、沒有裝飾小腳的字；`line-height: 1.6` 行距是字高的 1.6 倍；`max-width: 960px` 內容最寬 960 像素，螢幕再寬也不會拉成一長條。
   - `table`：`border-collapse: collapse` 把相鄰格子的框線合併成一條，不會變成兩條線。
   - `th, td`：表頭格和一般格都套用。`text-align: left` 文字靠左；`padding: 6px 10px` 文字和格子邊緣上下留 6 像素、左右留 10 像素；`border-bottom: 1px solid #ddd` 每格底下畫一條 1 像素的淺灰實線，整列看起來就有一條底線。
-  - `th`：只有表頭。`background: #f2f2f2` 淺灰底色。
+  - `th`：只有表頭。`background: #f2f2f2` 淺灰底色；`white-space: nowrap` 表頭文字不換行，「名次」「分數」這種窄欄才不會被擠成上下兩行。
   - `#ddd`、`#f2f2f2` 是顏色代碼，數字越接近 `f` 越亮，`#fff` 是白色。
 - 這幾行是第二輪審查加的，為了投影時表格看得清楚。
 
