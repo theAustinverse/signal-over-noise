@@ -624,3 +624,12 @@ if __name__ == "__main__":
 補一題：
 
 4. 為什麼要寫 `if __name__ == "__main__"`？
+
+## 7. 網頁版簡報（2026-12-10 晚上加）
+
+程式在存好文字版 `brief_日期.txt` 之後，另外存一份網頁版 `brief_日期.html`，並自動用瀏覽器打開。新增的函式是 `find_keywords`、`make_row`、`make_table`、`make_html`、`save_html`、`open_in_browser`、`clean_titles`、`save_all`，程式變成 222 行。
+
+### 自問
+
+1. 為什麼要用 `html.escape`？
+2. `webbrowser` 和 `pathlib` 各做了什麼？

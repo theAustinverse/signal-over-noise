@@ -12,6 +12,10 @@
 
 行數上限 2026-12-10 放寬成 151 行（Austin 2026-12-10）：最後一行 `main()` 改成 `if __name__ == "__main__":` 加 `main()` 兩行。原因是測試載入程式時，最後一行會直接執行 `main()`，重新抓新聞並覆蓋當天的 brief；當天就因此把人工審核過的 60 則版本蓋成 64 則版本，審核版另存成 `brief_2026-12-10_reviewed.txt`。
 
+行數上限 2026-12-10 晚上第二次放寬：Austin 當晚指定第三階段新增網頁版簡報（`brief_日期.html`，寫檔後自動用瀏覽器打開），程式從 151 行變成 222 行。新增 `find_keywords`、`make_row`、`make_table`、`make_html`、`save_html`、`open_in_browser`、`clean_titles`、`save_all` 8 個函式，加上 3 個 import 和 1 個樣式變數 `STYLE`；每個函式仍在 15 行以內。新的總行數上限要定多少，待 Austin 決定。
+
+同晚的規則（Austin 2026-12-10 三階段升級指令）：不用 comprehension、lambda、class、try；只用 Python 內建模組加 feedparser，不裝新套件；網頁只用簡單的內嵌 CSS（字型、行距、最大寬度），不用 JavaScript。這一條取代下面「try 可以用」。
+
 補充規則（Austin 2026-12-10）：
 - 只用基礎語法：變數、list、dict、for、if、函式、with open。
 - 不用 list comprehension、lambda、class、裝飾器；try 可以用。
@@ -25,14 +29,17 @@
 signal_over_noise/
 ├── signal_over_noise.py   主程式（全部的程式都在這一個檔案）
 ├── keywords.txt           關鍵字，一行一個，可以是詞組（你改這裡，不用改程式）
-├── feeds.txt              RSS 網址，一行一個（你改這裡，不用改程式）
-├── brief_2026-12-10.txt   程式產出的簡報（每天一份，檔名是執行當天的日期）
+├── sources.txt            RSS 網址，一行一個（你改這裡，不用改程式；2026-12-10 由 feeds.txt 改名）
+├── requirements.txt       需要安裝的套件：feedparser==6.0.14
+├── README.md              給使用者看的介紹、安裝與執行方式、已知限制、免責聲明
+├── brief_2026-12-10.txt   程式產出的文字版簡報（每天一份，檔名是執行當天的日期）
+├── brief_2026-12-10.html  程式產出的網頁版簡報（每天一份，寫完自動用瀏覽器打開）
 ├── brief_2026-12-10_reviewed.txt   第一輪人工審核用的 60 則版本（存檔，不再覆蓋）
 ├── NOTES.md               每段程式的逐行說明與 3 題
 └── DESIGN.md              這份設計
 ```
 
-`feeds.txt` 只存網址。程式依照這些網址，到網路上抓 RSS 來源的新聞。
+`sources.txt` 只存網址。程式依照這些網址，到網路上抓 RSS 來源的新聞。`brief_*.txt` 和 `brief_*.html` 列在 `.gitignore`，不放進 GitHub repo。
 
 ## 三、一則新聞的資料長相
 
@@ -45,6 +52,7 @@ signal_over_noise/
 - `date`：用 `entry.get("published_parsed")` 取發布時間，轉成「月/日」。來源沒給日期就是 `"--/--"`，程式不會因此停掉。
 - `source`：網址裡的網站名稱，去掉 `www.`（Austin 2026-12-10 照新規格改）。
 - `score`：計分時才加上去。
+- `keywords`：計分時一起加上去，是這則標題命中的關鍵字清單，給網頁版顯示用（2026-12-10 晚上加）。
 
 ## 四、簡報的樣子
 
@@ -57,6 +65,8 @@ signal_over_noise/
 
 沒有日期的新聞，開頭是 `[--/--]`。一則都沒有時，簡報內容是「今天沒有符合關鍵字的新聞」。
 
+網頁版 `brief_日期.html`（Austin 2026-12-10 晚上加）：最上面是「Signal over Noise」、日期、三個數字「抓取 N 則 → 篩選後 N 則 → 去重後 N 則」，下面是排名表格，欄位是名次、分數、命中關鍵字、來源、日期、標題；標題是連結，點了開新分頁到原文。標題、連結、來源等文字都先用 `html.escape()` 處理，`&`、`<`、`>`、`"` 不會弄壞頁面。
+
 ## 五、架構：函式分工
 
 | 週 | 函式 | 輸入 | 輸出 | 只做一件事 |
@@ -67,14 +77,22 @@ signal_over_noise/
 | 一 | `fetch_all` | 網址清單 | 新聞清單 | 把所有來源的新聞合成一個清單 |
 | 三 | `clean_text` | 一段文字 | 一段文字 | 去掉 HTML 標籤，連續的空白併成一個；結果就是簡報上顯示的標題 |
 | 三 | `simplify` | 一段文字 | 一段文字 | 轉小寫，字母和數字以外換成空格，前後各加一個空格；給 `count_keywords` 比對用 |
-| 三 | `count_keywords` | 標題、關鍵字清單 | 整數 | 標題和關鍵字都先 `simplify`，再找「 關鍵字 」，算符合幾個（整字比對、不分大小寫） |
-| 三 | `keep_relevant` | 新聞清單、關鍵字清單 | 新聞清單 | 每則計分，只留 1 分以上 |
+| 三晚 | `find_keywords` | 標題、關鍵字清單 | 字串清單 | 標題和關鍵字都先 `simplify`，再找「 關鍵字 」，回傳符合的關鍵字（整字比對、不分大小寫） |
+| 三 | `count_keywords` | 標題、關鍵字清單 | 整數 | 算符合幾個關鍵字，就是 `find_keywords` 回傳清單的長度 |
+| 三 | `keep_relevant` | 新聞清單、關鍵字清單 | 新聞清單 | 每則記下命中的關鍵字並計分，只留 1 分以上 |
 | 三 | `remove_duplicates` | 新聞清單 | 新聞清單 | 標題完全相同，只留第一則 |
 | 三 | `get_score` | 一則新聞 | 整數 | 回傳分數，給 `sort_by_score` 排序用 |
 | 三 | `sort_by_score` | 新聞清單 | 新聞清單 | 分數高的排前面，同分維持原本順序 |
 | 三 | `make_brief` | 新聞清單 | 一段文字 | 每則排成一行「[月/日] 標題 - 來源（分數）」 |
 | 三 | `save_brief` | 一段文字 | 檔名 | 存成 `brief_今天日期.txt` |
-| 一到三 | `main` | 無 | 無 | 依序：讀設定、抓取、清理、評分篩選、去重複、排序、產生並存檔，最後印出前 10 則 |
+| 三晚 | `make_row` | 名次、一則新聞 | 一段文字 | 排成網頁表格的一列，文字先 `html.escape` |
+| 三晚 | `make_table` | 新聞清單 | 一段文字 | 排成整個表格，名次從 1 開始 |
+| 三晚 | `make_html` | 新聞清單、三個則數 | 一段文字 | 組出完整網頁：標題、日期、三個數字、表格 |
+| 三晚 | `save_html` | 一段文字 | 檔名 | 存成 `brief_今天日期.html` |
+| 三晚 | `open_in_browser` | 檔名 | 網址 | 用 `pathlib` 轉成絕對路徑的 `file://` 網址，用 `webbrowser` 打開 |
+| 三晚 | `clean_titles` | 新聞清單 | 無 | 每則標題交給 `clean_text`（從 `main` 拆出來，讓 `main` 維持 15 行） |
+| 三晚 | `save_all` | 新聞清單、三個則數 | 無 | 存文字版、印前 10 則、存網頁版並打開（從 `main` 拆出來） |
+| 一到三 | `main` | 無 | 無 | 依序：讀設定、抓取、清理、評分篩選、去重複、排序，記下三個則數，交給 `save_all` |
 
 「週」欄的「三」指 12/10 實際寫的那一次；原本排在週二、週三的函式，都在 12/10 一起完成。`simplify`、`get_score`、`get_date` 是 12/10 加的小幫手，不在原本的清單裡；`get_date` 是為了讓 `fetch_feed` 維持 15 行以內才拆出來的。
 
@@ -86,11 +104,12 @@ signal_over_noise/
 
 ```mermaid
 flowchart TD
-    A[讀 keywords.txt 和 feeds.txt] --> B[依 feeds.txt 的網址抓 RSS 來源]
+    A[讀 keywords.txt 和 sources.txt] --> B[依 sources.txt 的網址抓 RSS 來源]
     B --> C[每則用關鍵字計分，刪掉 0 分]
     C --> D[去掉重複的新聞]
     D --> E[依分數由高到低排序]
     E --> F[寫出 brief_日期.txt]
+    F --> G[寫出 brief_日期.html，用瀏覽器打開]
 ```
 
 ## 七、設計決定與理由

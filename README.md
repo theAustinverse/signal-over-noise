@@ -15,7 +15,8 @@
 - 用 `keywords.txt` 的關鍵字比對標題（整字比對、不分大小寫），符合幾個關鍵字就得幾分，0 分的不收
 - 標題完全相同的新聞只留一則
 - 依分數由高到低排序，同分的維持原本順序
-- 存成 `brief_執行當天日期.txt`，並在畫面上印出前 10 則
+- 存成文字版 `brief_執行當天日期.txt`，並在畫面上印出前 10 則
+- 另外存成網頁版 `brief_執行當天日期.html`（名次、分數、命中關鍵字、來源、日期、標題連結），並自動用瀏覽器打開
 
 簡報每則一行，格式是：
 
@@ -46,7 +47,7 @@
 ## 使用的套件
 
 - [feedparser](https://pypi.org/project/feedparser/) 6.0.14：解析 RSS
-- 其餘都是 Python 標準函式庫（`time`）
+- 其餘都是 Python 標準函式庫：`time`、`html`、`pathlib`、`webbrowser`
 
 ## 檔案結構
 
@@ -61,7 +62,7 @@ signal-over-noise/
 └── README.md              這份說明
 ```
 
-執行後產生的 `brief_*.txt` 不放進 repo。
+執行後產生的 `brief_*.txt` 和 `brief_*.html` 不放進 repo。
 
 ## 已知限制
 

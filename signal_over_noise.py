@@ -1,6 +1,9 @@
 # Signal over Noise：每日 AI 與全球經濟新聞簡報
 
+import html
+import pathlib
 import time
+import webbrowser
 
 import feedparser
 
@@ -73,20 +76,25 @@ def simplify(text):
             result = result + " "
     return " " + " ".join(result.split()) + " "
 
-# 算一段文字符合幾個關鍵字（整字比對、不分大小寫）
-def count_keywords(text, keywords):
+# 找出一段文字符合哪些關鍵字（整字比對、不分大小寫），放進清單回傳
+def find_keywords(text, keywords):
     simple_text = simplify(text)
-    count = 0
+    found = []
     for keyword in keywords:
         if simplify(keyword) in simple_text:
-            count = count + 1
-    return count
+            found.append(keyword)
+    return found
+
+# 算一段文字符合幾個關鍵字
+def count_keywords(text, keywords):
+    return len(find_keywords(text, keywords))
 
 # ===== 第 4 段：篩選、去重複、排序 =====
-# 替每則新聞算分數，只留下 1 分以上的
+# 替每則新聞記下命中的關鍵字、算分數，只留下 1 分以上的
 def keep_relevant(articles, keywords):
     relevant = []
     for article in articles:
+        article["keywords"] = find_keywords(article["title"], keywords)
         article["score"] = count_keywords(article["title"], keywords)
         if article["score"] > 0:
             relevant.append(article)
@@ -129,23 +137,86 @@ def save_brief(text):
         f.write(text + "\n")
     return filename
 
-# ===== 第 6 段：主流程 =====
-# 依序執行每一個步驟
+# ===== 第 6 段：產生網頁版簡報 =====
+# 網頁的樣式：字型、行距、最大寬度
+STYLE = "<style>body { font-family: sans-serif; line-height: 1.6; max-width: 960px; }</style>\n"
+
+# 把一則新聞排成表格的一列：名次、分數、命中關鍵字、來源、日期、標題連結
+def make_row(rank, article):
+    words = html.escape(", ".join(article["keywords"]))
+    link = html.escape(article["link"])
+    title = html.escape(article["title"])
+    row = "<tr><td>" + str(rank) + "</td><td>" + str(article["score"]) + "</td>"
+    row = row + "<td>" + words + "</td><td>" + html.escape(article["source"]) + "</td>"
+    row = row + "<td>" + html.escape(article["date"]) + "</td>"
+    row = row + '<td><a href="' + link + '" target="_blank">' + title + "</a></td></tr>"
+    return row
+
+# 把所有新聞排成一個表格，名次從 1 開始
+def make_table(articles):
+    lines = ["<table>"]
+    lines.append("<tr><th>名次</th><th>分數</th><th>命中關鍵字</th><th>來源</th><th>日期</th><th>標題</th></tr>")
+    rank = 1
+    for article in articles:
+        lines.append(make_row(rank, article))
+        rank = rank + 1
+    lines.append("</table>")
+    return "\n".join(lines)
+
+# 組出完整的網頁：標題、日期、三個數字、排名表格
+def make_html(articles, counts):
+    today = time.strftime("%Y-%m-%d")
+    numbers = "抓取 " + str(counts[0]) + " 則 → 篩選後 " + str(counts[1]) + " 則 → 去重後 " + str(counts[2]) + " 則"
+    page = '<!DOCTYPE html>\n<html lang="zh-Hant">\n<head>\n<meta charset="utf-8">\n'
+    page = page + "<title>Signal over Noise " + today + "</title>\n" + STYLE + "</head>\n<body>\n"
+    page = page + "<h1>Signal over Noise</h1>\n<p>" + today + "</p>\n<p>" + numbers + "</p>\n"
+    page = page + make_table(articles) + "\n</body>\n</html>\n"
+    return page
+
+# 把網頁存成 brief_今天日期.html，回傳檔名
+def save_html(page):
+    filename = "brief_" + time.strftime("%Y-%m-%d") + ".html"
+    with open(filename, "w", encoding="utf-8") as f:
+        f.write(page)
+    return filename
+
+# 把檔名轉成絕對路徑的 file:// 網址，用預設瀏覽器打開，回傳這個網址
+def open_in_browser(filename):
+    url = pathlib.Path(filename).resolve().as_uri()
+    webbrowser.open(url)
+    return url
+
+# ===== 第 7 段：主流程 =====
+# 把每則新聞的標題去掉 HTML 標籤和多餘空白
+def clean_titles(articles):
+    for article in articles:
+        article["title"] = clean_text(article["title"])
+
+# 存文字版和網頁版簡報，印出前 10 則，再打開網頁版
+def save_all(articles, counts):
+    filename = save_brief(make_brief(articles))
+    print("簡報已存成 " + filename + "，前 10 則：")
+    print(make_brief(articles[:10]))
+    page_file = save_html(make_html(articles, counts))
+    print("網頁版已存成 " + page_file + "，正在打開瀏覽器")
+    open_in_browser(page_file)
+
+# 依序執行每一個步驟，記下三個階段的則數
 def main():
     keywords = read_lines("keywords.txt")
     feeds = read_lines("sources.txt")
     articles = fetch_all(feeds)
     print("一共抓到", len(articles), "則新聞")
-    for article in articles:
-        article["title"] = clean_text(article["title"])
+    counts = [len(articles)]
+    clean_titles(articles)
     articles = keep_relevant(articles, keywords)
     print("篩選後剩", len(articles), "則")
+    counts.append(len(articles))
     articles = remove_duplicates(articles)
     print("去重複後剩", len(articles), "則")
+    counts.append(len(articles))
     articles = sort_by_score(articles)
-    filename = save_brief(make_brief(articles))
-    print("簡報已存成 " + filename + "，前 10 則：")
-    print(make_brief(articles[:10]))
+    save_all(articles, counts)
 
 if __name__ == "__main__":
     main()
