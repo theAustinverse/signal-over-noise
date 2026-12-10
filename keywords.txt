@@ -3,29 +3,59 @@
 # 2026-12-07 Austin 確認：保留原本 12 個，再加 11 個，共 23 個。
 # 2026-12-10 Austin 加 Fed、FOMC、ChatGPT、Anthropic，共 27 個。
 # 2026-12-10 Austin 刪掉 Federal Reserve（對到的多半是 Fed 行政新聞稿），共 26 個。
+# 12/11/2026 Austin 改主軸：AI 優先，其次總經／央行／供應鏈
+
+# AI
 AI
 artificial intelligence
 OpenAI
+ChatGPT
+GPT
+Anthropic
+Claude
+Gemini
+DeepMind
+DeepSeek
+Llama
+xAI
+Grok
+Mistral
+Copilot
+LLM
+AI agent
+AI agents
 Nvidia
+chip
 chips
+semiconductor
+semiconductors
+TSMC
+data center
+data centers
+
+# 總經、央行與產業鏈
 inflation
 interest rate
 interest rates
-tariff
-tariffs
+rate cut
+rate cuts
+rate hike
 central bank
 central banks
-economy
-economic
-recession
-GDP
-trade
-stocks
-markets
-Taiwan
-semiconductor
-TSMC
 Fed
 FOMC
-ChatGPT
-Anthropic
+ECB
+Bank of England
+Bank of Japan
+recession
+GDP
+economy
+economic
+tariff
+tariffs
+supply chain
+supply chains
+export controls
+rare earths
+manufacturing
+Taiwan

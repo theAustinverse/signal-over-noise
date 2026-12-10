@@ -1,18 +1,40 @@
 # 新聞來源：一行一個 RSS 網址。# 開頭的行是註解，程式會跳過。
-# 下面 8 個 2026-12-07 都測試過抓得到；要拿掉哪個，在前面加 # 就好。
-# Federal Reserve 新聞稿（第一手官方來源）
-https://www.federalreserve.gov/feeds/press_all.xml
-# BBC Business
-https://feeds.bbci.co.uk/news/business/rss.xml
+# 下面 17 個是 12/11/2026 換的；要拿掉哪個，在前面加 # 就好。
+
+# AI 與科技
+# MIT Technology Review
+https://www.technologyreview.com/feed/
+# Wired：AI
+https://www.wired.com/feed/tag/ai/latest/rss
+# The Verge：AI
+https://www.theverge.com/rss/ai-artificial-intelligence/index.xml
+# Nature：機器學習
+https://www.nature.com/subjects/machine-learning/news.rss
+# IEEE Spectrum
+https://spectrum.ieee.org/feeds/feed.rss
+# NYT：Technology
+https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml
 # BBC Technology
 https://feeds.bbci.co.uk/news/technology/rss.xml
-# The Guardian：Economics
-https://www.theguardian.com/business/economics/rss
-# The Guardian：Artificial intelligence
-https://www.theguardian.com/technology/artificialintelligenceai/rss
-# CNBC
-https://www.cnbc.com/id/100003114/device/rss/rss.html
-# NPR Business
-https://feeds.npr.org/1006/rss.xml
-# Al Jazeera（全部新聞）
-https://www.aljazeera.com/xml/rss/all.xml
+# CNBC Technology
+https://www.cnbc.com/id/19854910/device/rss/rss.html
+
+# 總經、央行與產業鏈（FT、Bloomberg、WSJ 有付費牆，RSS 仍有標題和連結）
+# Financial Times
+https://www.ft.com/world?format=rss
+# Bloomberg Markets
+https://feeds.bloomberg.com/markets/news.rss
+# WSJ：US Business
+https://feeds.a.dj.com/rss/WSJcomUSBusiness.xml
+# NYT：Business
+https://rss.nytimes.com/services/xml/rss/nyt/Business.xml
+# BBC Business
+https://feeds.bbci.co.uk/news/business/rss.xml
+# CNBC Economy
+https://www.cnbc.com/id/20910258/device/rss/rss.html
+# Federal Reserve
+https://www.federalreserve.gov/feeds/press_all.xml
+# ECB
+https://www.ecb.europa.eu/rss/press.html
+# Bank of England
+https://www.bankofengland.co.uk/rss/news

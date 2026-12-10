@@ -1,0 +1,28 @@
+# AI 主題的關鍵字，和 keywords.txt 的「# AI」段相同；改那一段時這裡也要一起改。
+# 只有 app.py 用它判斷主題，主程式 signal_over_noise.py 不讀這個檔。
+AI
+artificial intelligence
+OpenAI
+ChatGPT
+GPT
+Anthropic
+Claude
+Gemini
+DeepMind
+DeepSeek
+Llama
+xAI
+Grok
+Mistral
+Copilot
+LLM
+AI agent
+AI agents
+Nvidia
+chip
+chips
+semiconductor
+semiconductors
+TSMC
+data center
+data centers

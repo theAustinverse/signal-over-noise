@@ -35,6 +35,42 @@ def has_any(items, wanted):
     return False
 
 
+# 命中任何一個 AI 關鍵字就是「AI」，否則是「總經」
+def get_topic(article, ai_keywords):
+    if has_any(article["keywords"], ai_keywords):
+        return "AI"
+    return "總經"
+
+
+# 替每則新聞記下主題
+def add_topics(articles, ai_keywords):
+    for article in articles:
+        article["topic"] = get_topic(article, ai_keywords)
+
+
+# 只留某個主題的新聞；「全部」代表不限
+def filter_topic(articles, topic):
+    if topic == "全部":
+        return articles
+    result = []
+    for article in articles:
+        if article["topic"] == topic:
+            result.append(article)
+    return result
+
+
+# AI 新聞排在前面，總經在後面，同主題內維持原本的順序（也就是分數排序）
+def sort_by_topic(articles):
+    ai_list = []
+    macro_list = []
+    for article in articles:
+        if article["topic"] == "AI":
+            ai_list.append(article)
+        else:
+            macro_list.append(article)
+    return ai_list + macro_list
+
+
 # 數每個來源有幾則，回傳 dict：{來源: 則數}，依第一次出現的順序
 def count_by_source(articles):
     counts = {}
@@ -86,12 +122,13 @@ def md_link(article):
     return "[" + title + "](<" + article["link"] + ">)"
 
 
-# 把新聞排成 Markdown 表格：名次、分數、命中關鍵字、來源、日期、標題連結
+# 把新聞排成 Markdown 表格：名次、主題、分數、命中關鍵字、來源、日期、標題連結
 def make_markdown_table(articles):
-    lines = ["| 名次 | 分數 | 命中關鍵字 | 來源 | 日期 | 標題 |", "|---|---|---|---|---|---|"]
+    lines = ["| 名次 | 主題 | 分數 | 命中關鍵字 | 來源 | 日期 | 標題 |", "|---|---|---|---|---|---|---|"]
     rank = 1
     for article in articles:
-        cells = [str(rank), str(article["score"]), escape_md(", ".join(article["keywords"]))]
+        cells = [str(rank), article["topic"], str(article["score"])]
+        cells = cells + [escape_md(", ".join(article["keywords"]))]
         cells = cells + [escape_md(article["source"]), escape_md(article["date"]), md_link(article)]
         lines.append("| " + " | ".join(cells) + " |")
         rank = rank + 1
@@ -109,7 +146,7 @@ def to_chart_data(pairs, name_label, value_label):
 
 
 # ===== 畫面 =====
-# 抓取、清理、篩選、去重、排序，回傳新聞、三個則數和來源清單；一小時內再呼叫直接用快取
+# 抓取、清理、篩選、去重、排序、標主題，回傳新聞、三個則數和來源清單；一小時內再呼叫直接用快取
 @st.cache_data(ttl=3600, show_spinner=False)
 def load_articles():
     keywords = son.read_lines("keywords.txt")
@@ -121,17 +158,15 @@ def load_articles():
     counts.append(len(articles))
     articles = son.remove_duplicates(articles)
     counts.append(len(articles))
+    add_topics(articles, son.read_lines("keywords_ai.txt"))
     return son.sort_by_score(articles), counts, sources
 
 
-# 側欄的篩選控制項，回傳 [勾選的來源, 選的關鍵字, 最低分數, 日期]
+# 側欄的篩選控制項，回傳 [勾選的來源, 選的關鍵字, 最低分數, 日期, 主題]
 def sidebar_controls(articles, sources):
     st.sidebar.header("篩選")
-    st.sidebar.write("來源")
-    picked = []
-    for source in sources:
-        if st.sidebar.checkbox(source, value=True):
-            picked.append(source)
+    topic = st.sidebar.selectbox("主題", ["全部", "AI", "總經"])
+    picked = pick_sources(sources)
     keywords = st.sidebar.multiselect("關鍵字（不選＝全部）", son.read_lines("keywords.txt"))
     min_score = st.sidebar.slider("最低分數", 1, 3, 1)
     dates = sorted(unique_values(articles, "date"), reverse=True)
@@ -139,7 +174,17 @@ def sidebar_controls(articles, sources):
     if st.sidebar.button("重新抓取"):
         load_articles.clear()
         st.rerun()
-    return [picked, keywords, min_score, date]
+    return [picked, keywords, min_score, date, topic]
+
+
+# 側欄的來源勾選框，每個來源一個，預設全勾；回傳勾選的來源
+def pick_sources(sources):
+    st.sidebar.write("來源")
+    picked = []
+    for source in sources:
+        if st.sidebar.checkbox(source, value=True):
+            picked.append(source)
+    return picked
 
 
 # 三張數字卡：抓取、篩選後、去重後
@@ -161,11 +206,12 @@ def show_charts(articles):
     right.bar_chart(top, x="關鍵字", y="次數", sort="-次數")
 
 
-# 一則新聞的卡片：標題連結，下面是來源｜日期｜分數，再下面是命中的關鍵字
+# 一則新聞的卡片：標題連結，下面是主題｜來源｜日期｜分數，再下面是命中的關鍵字
 def show_card(article):
     with st.container(border=True):
         st.markdown(md_link(article))
-        st.caption(article["source"] + "｜" + article["date"] + "｜" + str(article["score"]) + " 分")
+        info = article["topic"] + "｜" + article["source"] + "｜" + article["date"]
+        st.caption(info + "｜" + str(article["score"]) + " 分")
         st.caption("命中關鍵字：" + ", ".join(article["keywords"]))
 
 
@@ -194,6 +240,7 @@ def main():
     show_metrics(counts)
     chosen = sidebar_controls(articles, sources)
     shown = filter_articles(articles, chosen[0], chosen[1], chosen[2], chosen[3])
+    shown = sort_by_topic(filter_topic(shown, chosen[4]))
     show_results(shown)
     st.divider()
     st.caption(FOOTER)
