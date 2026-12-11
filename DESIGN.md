@@ -35,6 +35,8 @@ try 的例外（Austin 2026-12-11 決定，12:23 確認保留）：`socket.setde
 - 網頁簡報檔：Windows 工作排程器每六小時執行 `run_brief.bat`；主程式加上 `--no-browser` 時不打開瀏覽器（Austin 選「加一個排程時不打開瀏覽器的選項」），用 `sys.argv` 判斷。排程要使用者自己登記（README 有指令），因為那是改系統設定。
 - 互動介面：Austin 選「只用 Python」的做法 D：`st.fragment(auto_refresh, run_every=REFRESH_SECONDS)()`，以一般函式呼叫的方式使用，沒有寫成 `@` 裝飾器；`auto_refresh` 在介面開滿六小時時呼叫 `st.rerun()`；快取 `ttl` 同步改成六小時。`st.fragment` 本身是 Streamlit 的裝飾器函式，這點已告知 Austin。比較過的做法：`st.html` 放網頁自動重新整理（實測被 Streamlit 拿掉，無效）、`components.html` 放 JavaScript（實測有效，但會用到 JavaScript）、只改快取時間（畫面不會自己更新）。
 
+排序改成最新的在最上面（Austin 2026-12-11 決定）：起因是 Austin 看到重新抓取後第一則一直是舊新聞（原本依分數排，3 分的舊新聞一直在最前面）。Austin 原話：「依照快訊新舊排序，最新的顯示在最上面」。做法：`make_news` 多存完整發布時間 `time`，`main` 改用 `sort_newest_first`（先依分數排，再依時間新到舊排，Python 的 sorted 是穩定排序，所以同時間的分數高的在前）。互動介面選「全部」時保留 AI 整組排前面（Austin 選「保留 AI 排前面」），各組內新到舊。
+
 ## 二、檔案結構
 
 ```
@@ -104,7 +106,10 @@ signal_over_noise/
 | 三 | `keep_relevant` | 新聞清單、關鍵字清單 | 新聞清單 | 每則記下命中的關鍵字，分數是命中清單的長度，只留 1 分以上（原本的 `count_keywords` 2026-12-10 第二輪審查刪除，避免同一標題比對兩次） |
 | 三 | `remove_duplicates` | 新聞清單 | 新聞清單 | 標題完全相同，只留第一則 |
 | 三 | `get_score` | 一則新聞 | 整數 | 回傳分數，給 `sort_by_score` 排序用 |
-| 三 | `sort_by_score` | 新聞清單 | 新聞清單 | 分數高的排前面，同分維持原本順序 |
+| 三 | `sort_by_score` | 新聞清單 | 新聞清單 | 分數高的排前面，同分維持原本順序（2026-12-11 起只給 `sort_newest_first` 用） |
+| 12/11 | `get_time` | 一則 RSS 新聞 | 一段文字 | 取完整發布時間「年-月-日 時:分:秒」，沒有時間回傳空字串；存在 dict 的 `time` |
+| 12/11 | `get_time_key` | 一則新聞 | 一段文字 | 回傳 `time`，給 `sort_newest_first` 排序用 |
+| 12/11 | `sort_newest_first` | 新聞清單 | 新聞清單 | 先依分數排，再依發布時間新到舊排；同時間分數高的在前，沒有時間的排最後 |
 | 三 | `make_brief` | 新聞清單 | 一段文字 | 每則排成一行「[月/日] 標題 - 來源（分數）」 |
 | 三 | `save_brief` | 一段文字 | 檔名 | 存成 `brief_今天日期.txt` |
 | 三晚 | `make_row` | 名次、一則新聞 | 一段文字 | 排成網頁表格的一列，文字先 `html.escape`；2026-12-11 起標題下面放摘要 |
@@ -130,7 +135,7 @@ flowchart TD
     B --> B2[清理標題和摘要，摘要截到 150 個字元]
     B2 --> C[每則用關鍵字計分，刪掉 0 分]
     C --> D[去掉重複的新聞]
-    D --> E[依分數由高到低排序]
+    D --> E[依發布時間排序，最新的在最上面]
     E --> F[寫出 brief_日期.txt]
     F --> G[寫出 brief_日期.html，用瀏覽器打開]
 ```

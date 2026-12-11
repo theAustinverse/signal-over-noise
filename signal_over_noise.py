@@ -32,13 +32,21 @@ def get_date(entry):
         return "--/--"
     return time.strftime("%m/%d", published)
 
-# 把一則 RSS 新聞的標題、摘要、連結、日期、來源放進 dict 回傳
+# 取出一則新聞的完整發布時間（年-月-日 時:分:秒），給排序用；沒有時間就回傳空字串
+def get_time(entry):
+    published = entry.get("published_parsed")
+    if published is None:
+        return ""
+    return time.strftime("%Y-%m-%d %H:%M:%S", published)
+
+# 把一則 RSS 新聞的標題、摘要、連結、日期、發布時間、來源放進 dict 回傳
 def make_news(entry, url):
     return {
         "title": entry.get("title", ""),
         "summary": entry.get("summary", ""),
         "link": entry.get("link", ""),
         "date": get_date(entry),
+        "time": get_time(entry),
         "source": url.split("/")[2].replace("www.", ""),
     }
 
@@ -143,6 +151,14 @@ def get_score(article):
 # 依分數由高到低排序，同分的維持原本順序
 def sort_by_score(articles):
     return sorted(articles, key=get_score, reverse=True)
+
+# 取出一則新聞的發布時間，給 sort_newest_first 排序用
+def get_time_key(article):
+    return article.get("time", "")
+
+# 最新的排最上面：先依分數排，再依發布時間由新到舊排；同一個時間的，分數高的在前，沒有時間的排最後
+def sort_newest_first(articles):
+    return sorted(sort_by_score(articles), key=get_time_key, reverse=True)
 
 # ===== 第 5 段：產生與儲存簡報 =====
 # 每則新聞排成一行：[月/日] 標題 - 來源（分數）
@@ -276,7 +292,7 @@ def main():
     articles = remove_duplicates(articles)
     print("去重複後剩", len(articles), "則")
     counts.append(len(articles))
-    articles = sort_by_score(articles)
+    articles = sort_newest_first(articles)
     save_all(articles, counts)
 
 if __name__ == "__main__":

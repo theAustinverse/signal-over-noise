@@ -1097,3 +1097,31 @@ def auto_refresh():
 
 1. 為什麼 `auto_refresh` 第一次被呼叫時，不能直接 `st.rerun()`？
 2. 為什麼 `run_brief.bat` 要先 `cd` 到自己的資料夾？
+
+## 第 11 段：最新的排最上面（2026-12-11）
+
+起因：重新抓取後第一則一直是舊新聞，因為原本依分數排，3 分的舊新聞一直在最前面。Austin：「依照快訊新舊排序，最新的顯示在最上面」。
+
+```python
+def get_time(entry):
+    published = entry.get("published_parsed")
+    if published is None:
+        return ""
+    return time.strftime("%Y-%m-%d %H:%M:%S", published)
+```
+- 和 `get_date` 一樣取發布時間，但排成「年-月-日 時:分:秒」。原本的「月/日」只到日，同一天的新聞分不出先後，跨年也會排錯。
+- 這種寫法的文字照字母順序排，剛好就是時間順序，所以排序時直接比文字就好。
+- 沒有時間就回傳空字串，空字串比任何時間都「小」，由新到舊排時會在最後。
+
+```python
+def sort_newest_first(articles):
+    return sorted(sort_by_score(articles), key=get_time_key, reverse=True)
+```
+- 先用原本的 `sort_by_score` 依分數排好，再依時間由新到舊排一次。
+- `sorted` 是穩定排序：時間一樣的，會保持第一次排好的順序，也就是分數高的在前。
+- `main` 和 `app.py` 的 `load_articles` 都改用它；介面選「全部」時，`sort_by_topic` 仍把 AI 整組排前面，因為它也是穩定排序，各組裡還是新到舊。
+
+### 自問
+
+1. 為什麼時間要排成「年-月-日 時:分:秒」，不能用原本的「月/日」排？
+2. `sort_newest_first` 為什麼要先依分數排一次？

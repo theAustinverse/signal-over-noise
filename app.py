@@ -162,7 +162,7 @@ def load_articles():
     articles = son.remove_duplicates(articles)
     counts.append(len(articles))
     add_topics(articles, son.read_lines("keywords_ai.txt"))
-    return son.sort_by_score(articles), counts, sources
+    return son.sort_newest_first(articles), counts, sources
 
 
 # 日期排序用的鍵：月份比這個月大的算去年（例如 1 月時的 12/31），排在後面；沒有日期的排最後
