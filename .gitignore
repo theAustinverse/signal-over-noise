@@ -3,3 +3,4 @@ __pycache__/
 brief_*.txt
 brief_*.html
 .DS_Store
+tests_backup/
