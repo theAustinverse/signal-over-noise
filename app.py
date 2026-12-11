@@ -5,7 +5,7 @@ import streamlit as st
 
 import signal_over_noise as son
 
-FOOTER = "個人學習專案，只列標題與原文連結，不轉載內容"
+FOOTER = "個人學習專案，只列標題、RSS 摘要前 150 個字元與原文連結，不轉載全文"
 EMPTY = "沒有符合條件的新聞，試著多勾幾個來源或降低分數"
 MD_SPECIAL = "\\`*_{}[]()#+-.!|<>$~"
 
@@ -217,7 +217,7 @@ def show_card(article):
         st.caption("命中關鍵字：" + ", ".join(article["keywords"]))
 
 
-# 顯示則數；有結果就分成「卡片」「表格」兩個分頁，沒結果就顯示提示
+# 顯示則數；有結果就畫兩張長條圖，再分成「卡片」「表格」兩個分頁；沒結果就顯示提示
 def show_results(articles):
     st.write("目前顯示 " + str(len(articles)) + " 則")
     if len(articles) == 0:

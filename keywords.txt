@@ -3,7 +3,7 @@
 # 2026-12-07 Austin 確認：保留原本 12 個，再加 11 個，共 23 個。
 # 2026-12-10 Austin 加 Fed、FOMC、ChatGPT、Anthropic，共 27 個。
 # 2026-12-10 Austin 刪掉 Federal Reserve（對到的多半是 Fed 行政新聞稿），共 26 個。
-# 12/11/2026 Austin 改主軸：AI 優先，其次總經／央行／供應鏈
+# 12/11/2026 Austin 改主軸：AI 優先，其次總經／央行／供應鏈，共 51 個（AI 26 個、總經與產業鏈 25 個）
 
 # AI
 AI
