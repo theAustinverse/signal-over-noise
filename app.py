@@ -10,6 +10,7 @@ import signal_over_noise as son
 FOOTER = "個人學習專案，只列標題、RSS 摘要前 150 個字元與原文連結，不轉載全文"
 EMPTY = "沒有符合條件的新聞，試著多勾幾個來源或降低分數"
 MD_SPECIAL = "\\`*_{}[]()#+-.!|<>$~"
+REFRESH_SECONDS = 6 * 60 * 60
 
 
 # ===== 不依賴 streamlit 的普通函式（可以直接測試） =====
@@ -149,7 +150,7 @@ def to_chart_data(pairs, name_label, value_label):
 
 # ===== 畫面 =====
 # 抓取、清理、篩選、去重、排序、標主題，回傳新聞、三個則數和來源清單；一小時內再呼叫直接用快取
-@st.cache_data(ttl=3600, show_spinner=False)
+@st.cache_data(ttl=REFRESH_SECONDS, show_spinner=False)
 def load_articles():
     keywords = son.read_lines("keywords.txt")
     articles = son.fetch_all(son.read_lines("sources.txt"))
@@ -243,7 +244,16 @@ def show_results(articles):
         st.markdown(make_markdown_table(articles))
 
 
-# 依序畫出標題、數字卡、側欄、圖表與結果、頁尾
+# 介面開著超過六小時就重跑整個介面；快取也剛好到期，所以會重新抓新聞
+def auto_refresh():
+    if "loaded_at" not in st.session_state:
+        st.session_state["loaded_at"] = time.time()
+    elif time.time() - st.session_state["loaded_at"] >= REFRESH_SECONDS:
+        st.session_state["loaded_at"] = time.time()
+        st.rerun()
+
+
+# 依序畫出標題、數字卡、側欄、圖表與結果、頁尾；最後讓 Streamlit 每六小時呼叫一次 auto_refresh
 def main():
     st.set_page_config(page_title="Signal over Noise", layout="centered")
     st.title("Signal over Noise")
@@ -257,6 +267,7 @@ def main():
     show_results(shown)
     st.divider()
     st.caption(FOOTER)
+    st.fragment(auto_refresh, run_every=REFRESH_SECONDS)()
 
 
 if __name__ == "__main__":

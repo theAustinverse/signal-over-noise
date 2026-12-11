@@ -31,6 +31,10 @@
 
 try 的例外（Austin 2026-12-11 決定，12:23 確認保留）：`socket.setdefaulttimeout(20)`，`fetch_feed` 用一個 `try` 接住 `OSError`，印警告後跳過這個來源。這是整個專案唯一允許的 `try`，只用在這裡。原因：來源連不上或超過 20 秒沒回應時就跳過那個來源，不讓整支程式中斷；實測不接住的話，feedparser 會丟出 `TimeoutError` 讓程式停掉。
 
+每六小時自動更新（Austin 2026-12-11 決定）：網頁簡報檔和互動介面兩個都要。
+- 網頁簡報檔：Windows 工作排程器每六小時執行 `run_brief.bat`；主程式加上 `--no-browser` 時不打開瀏覽器（Austin 選「加一個排程時不打開瀏覽器的選項」），用 `sys.argv` 判斷。排程要使用者自己登記（README 有指令），因為那是改系統設定。
+- 互動介面：Austin 選「只用 Python」的做法 D：`st.fragment(auto_refresh, run_every=REFRESH_SECONDS)()`，以一般函式呼叫的方式使用，沒有寫成 `@` 裝飾器；`auto_refresh` 在介面開滿六小時時呼叫 `st.rerun()`；快取 `ttl` 同步改成六小時。`st.fragment` 本身是 Streamlit 的裝飾器函式，這點已告知 Austin。比較過的做法：`st.html` 放網頁自動重新整理（實測被 Streamlit 拿掉，無效）、`components.html` 放 JavaScript（實測有效，但會用到 JavaScript）、只改快取時間（畫面不會自己更新）。
+
 ## 二、檔案結構
 
 ```
@@ -43,6 +47,7 @@ signal_over_noise/
 ├── requirements.txt       需要安裝的套件：feedparser==6.0.14、streamlit==1.68.0
 ├── .streamlit/config.toml 互動介面的配色和字型（2026-12-11 加）
 ├── run.bat、run.command   Windows、Mac 一鍵啟動（2026-12-11 加）
+├── run_brief.bat          Windows 排程用，執行主程式加 --no-browser（2026-12-11 加）
 ├── .gitattributes         啟動檔的換行設定（2026-12-11 加）
 ├── README.md              給使用者看的介紹、快速開始、已知限制、免責聲明
 ├── LICENSE                MIT 授權（2026-12-11 加）
@@ -108,7 +113,7 @@ signal_over_noise/
 | 三晚 | `save_html` | 一段文字 | 檔名 | 存成 `brief_今天日期.html` |
 | 三晚 | `open_in_browser` | 檔名 | 網址 | 用 `pathlib` 轉成絕對路徑的 `file://` 網址，用 `webbrowser` 打開 |
 | 三晚 | `clean_articles` | 新聞清單 | 無 | 每則標題交給 `clean_text`；摘要 `clean_text` 後再 `shorten` 到 150 個字元；不是 http 開頭的連結清成空字串（原名 `clean_titles`，2026-12-11 連摘要一起清而改名；從 `main` 拆出來，讓 `main` 維持 15 行） |
-| 三晚 | `save_all` | 新聞清單、三個則數 | 無 | 存文字版、印前 10 則、存網頁版並打開（從 `main` 拆出來） |
+| 三晚 | `save_all` | 新聞清單、三個則數 | 無 | 存文字版、印前 10 則、存網頁版並打開；執行時加 `--no-browser` 就不打開（2026-12-11 加，排程用）（從 `main` 拆出來） |
 | 一到三 | `main` | 無 | 無 | 依序：讀設定、抓取、清理、評分篩選、去重複、排序，記下三個則數，交給 `save_all` |
 
 「週」欄的「三」指 12/10 實際寫的那一次；原本排在週二、週三的函式，都在 12/10 一起完成。`simplify`、`get_score`、`get_date` 是 12/10 加的小幫手，不在原本的清單裡；`get_date` 是為了讓 `fetch_feed` 維持 15 行以內才拆出來的。

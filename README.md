@@ -145,6 +145,20 @@ streamlit run app.py
 
 自己設定篩選條件有兩種方式：介面左邊的側欄，是在已經抓到的新聞裡挑，關掉介面後不會記住；要改計分用的關鍵字或抓哪些新聞來源，改 `keywords.txt`、`sources.txt`，見下一節。
 
+## 每六小時自動更新
+
+- **互動介面**：介面開著的時候，每六小時會自己重新抓一次新聞並更新畫面，不用按「重新抓取」。電腦和介面都要開著。
+- **網頁簡報檔（Windows）**：`run_brief.bat` 會在專案資料夾執行主程式並加上 `--no-browser`，更新 `brief_日期.txt` 和 `brief_日期.html`，不打開瀏覽器。要每六小時自動執行，在專案資料夾的 PowerShell 依序輸入下面三行，向 Windows 工作排程器登記一個排程（會從現在開始，每六小時跑一次；電腦要開著）：
+
+  ```
+  $action = New-ScheduledTaskAction -Execute "$PWD\run_brief.bat" -WorkingDirectory "$PWD"
+  $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Hours 6)
+  Register-ScheduledTask -TaskName "Signal over Noise" -Action $action -Trigger $trigger
+  ```
+
+  不想要了，輸入 `Unregister-ScheduledTask -TaskName "Signal over Noise"` 就會刪掉這個排程。Mac 版的排程目前沒有提供。
+- 手動執行主程式時也可以加上 `--no-browser`：`python signal_over_noise.py --no-browser`。
+
 ## 改關鍵字或新聞來源
 
 編輯 `keywords.txt` 或 `sources.txt` 就好，不用改程式。一行一個，`#` 開頭的行是註解，程式會跳過。互動介面的主題分類另外讀 `keywords_ai.txt`，改 AI 關鍵字時兩個檔要一起改。
@@ -166,6 +180,7 @@ signal-over-noise/
 ├── sources.txt            RSS 網址，一行一個
 ├── run.bat                Windows 一鍵啟動
 ├── run.command            Mac 一鍵啟動
+├── run_brief.bat          Windows 排程用：執行主程式、不打開瀏覽器
 ├── requirements.txt       需要安裝的套件（feedparser 6.0.14、streamlit 1.68.0）
 ├── .streamlit/config.toml 互動介面的配色和字型
 ├── LICENSE                MIT 授權

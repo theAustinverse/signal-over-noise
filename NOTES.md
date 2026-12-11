@@ -1049,3 +1049,51 @@ def is_tag_start(char):
 
 1. 為什麼 `try` 只包 `feedparser.parse(url)` 那一行，不把整個函式包起來？
 2. `text[i + 1:i + 2]` 和 `text[i + 1]` 差在哪？為什麼這裡用前者？
+
+## 第 10 段：每六小時自動更新（2026-12-11）
+
+Austin 決定網頁簡報檔和互動介面都要每六小時更新一次；排程跑主程式時不打開瀏覽器；介面用只用 Python 的做法。
+
+```python
+    if "--no-browser" in sys.argv:
+        print("網頁版已存成 " + page_file)
+    else:
+        print("網頁版已存成 " + page_file + "，正在打開瀏覽器")
+        open_in_browser(page_file)
+```
+- `sys.argv` 是一個清單，裝著執行程式時打在後面的字。`python signal_over_noise.py --no-browser` 執行時，清單裡就會有 `"--no-browser"`。
+- 有這個字就只印出檔名，不打開瀏覽器；沒有就照原本的做法打開。排程用的 `run_brief.bat` 會加上這個字，所以每六小時跑一次時不會一直跳出瀏覽器。
+
+`run_brief.bat`：
+- `cd /d "%~dp0"`：先切到 bat 所在的資料夾，程式才找得到 `keywords.txt`。排程器執行時，原本所在的資料夾不一定是專案資料夾。
+- 用 `.venv` 裡的 Python 執行，套件才會在。
+
+`app.py`：
+
+```python
+REFRESH_SECONDS = 6 * 60 * 60
+```
+- 六小時換成秒數。快取 `@st.cache_data(ttl=REFRESH_SECONDS)` 和自動更新都用這個數字，兩邊一起改。
+
+```python
+def auto_refresh():
+    if "loaded_at" not in st.session_state:
+        st.session_state["loaded_at"] = time.time()
+    elif time.time() - st.session_state["loaded_at"] >= REFRESH_SECONDS:
+        st.session_state["loaded_at"] = time.time()
+        st.rerun()
+```
+- `st.session_state` 是 Streamlit 幫每個瀏覽器分頁記東西的地方，介面重跑時不會清掉。第一次呼叫時記下現在的時間。
+- 之後每次呼叫，看距離記下的時間過了多久；滿六小時就把時間重設，再 `st.rerun()` 讓整個介面從頭跑一次。這時快取剛好也到期，`load_articles` 會重新抓新聞。
+
+```python
+    st.fragment(auto_refresh, run_every=REFRESH_SECONDS)()
+```
+- `st.fragment(函式, run_every=秒數)` 會回傳一個新的函式，畫面上每隔這麼多秒就自動再呼叫一次；最後的 `()` 是第一次呼叫它。
+- 這裡沒有寫成 `@` 的寫法，是直接呼叫；`st.fragment` 本身是 Streamlit 的裝飾器函式。
+- 實測（把六小時改成 8 秒）：畫面上的時間每 8 秒左右更新一次，瀏覽器沒有重新載入頁面，也沒有錯誤畫面。
+
+### 自問
+
+1. 為什麼 `auto_refresh` 第一次被呼叫時，不能直接 `st.rerun()`？
+2. 為什麼 `run_brief.bat` 要先 `cd` 到自己的資料夾？

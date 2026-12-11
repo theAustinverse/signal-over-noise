@@ -3,6 +3,7 @@
 import html
 import pathlib
 import socket
+import sys
 import time
 import webbrowser
 
@@ -249,14 +250,17 @@ def clean_articles(articles):
         if not article["link"].startswith("http"):
             article["link"] = ""
 
-# 存文字版和網頁版簡報，印出前 10 則，再打開網頁版
+# 存文字版和網頁版簡報，印出前 10 則，再打開網頁版；執行時加上 --no-browser（排程用）就不打開
 def save_all(articles, counts):
     filename = save_brief(make_brief(articles))
     print("簡報已存成 " + filename + "，前 10 則：")
     print(make_brief(articles[:10]))
     page_file = save_html(make_html(articles, counts))
-    print("網頁版已存成 " + page_file + "，正在打開瀏覽器")
-    open_in_browser(page_file)
+    if "--no-browser" in sys.argv:
+        print("網頁版已存成 " + page_file)
+    else:
+        print("網頁版已存成 " + page_file + "，正在打開瀏覽器")
+        open_in_browser(page_file)
 
 # 依序執行每一個步驟，記下三個階段的則數
 def main():
