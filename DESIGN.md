@@ -25,9 +25,11 @@
 - 排序用 sorted 加一個具名的小函式當 key，不用 lambda。
 - 每個函式 15 行以內（含 def 那一行），盡量加一行中文註解說明用途。這是目前唯一的行數規則，總行數不設上限（2026-12-10 晚上）。
 
-互動介面（2026-12-11 Austin 指定 Streamlit 任務）：`app.py` 另外用 streamlit，`signal_over_noise.py` 仍然只用 feedparser 加標準函式庫；`app.py` 也照同樣的語法規則和 15 行上限。`app.py` 第 150 行用了 `@st.cache_data`（Streamlit 的快取寫法），和上面「不用裝飾器」不一致，這一條要不要開例外，待 Austin 決定（2026-12-11 檢查時發現）。
+互動介面（2026-12-11 Austin 指定 Streamlit 任務）：`app.py` 另外用 streamlit，`signal_over_noise.py` 仍然只用 feedparser 加標準函式庫；`app.py` 也照同樣的語法規則和 15 行上限。
 
-逾時（2026-12-11 Austin 決定，上台前實作）：`socket.setdefaulttimeout(20)`，`fetch_feed` 用一個 `try` 接住 `OSError`，印警告後跳過這個來源。這是整個專案唯一允許的 `try`；實測不接住的話，來源卡住時 feedparser 會丟出 `TimeoutError` 讓程式中斷。
+裝飾器的例外（Austin 2026-12-11 12:23 決定）：`app.py` 的 `@st.cache_data` 保留，是「不用裝飾器」的唯一例外，只限 `app.py`。原因：不快取的話，介面上每次改篩選條件，都要重抓 17 個來源。
+
+try 的例外（Austin 2026-12-11 決定，12:23 確認保留）：`socket.setdefaulttimeout(20)`，`fetch_feed` 用一個 `try` 接住 `OSError`，印警告後跳過這個來源。這是整個專案唯一允許的 `try`，只用在這裡。原因：來源連不上或超過 20 秒沒回應時就跳過那個來源，不讓整支程式中斷；實測不接住的話，feedparser 會丟出 `TimeoutError` 讓程式停掉。
 
 ## 二、檔案結構
 
