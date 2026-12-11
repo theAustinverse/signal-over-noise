@@ -64,7 +64,7 @@ def clean_text(text):
             inside_tag = False
         elif not inside_tag:
             result = result + char
-    return " ".join(result.split())
+    return " ".join(html.unescape(result).split())
 
 # 轉小寫，字母和數字以外的字元都換成空格，前後各加一個空格，方便整字比對
 def simplify(text):

@@ -351,6 +351,17 @@ def clean_text(text):
 - `" ".join(清單)`：用一個空格把清單裡的字接回來，變成 `"Big news"`。
 - 兩個合在一起，效果就是「多餘的空白全部變成一個空格」。
 
+2026-12-11 改成：
+
+```python
+    return " ".join(html.unescape(result).split())
+```
+- 起因：The Verge 有一則標題在 RSS 裡寫成 `HomeView&#8217;s`，簡報直接印出 `&#8217;`，網頁版再經過 `html.escape` 又變成 `&amp;#8217;`。
+- `html.unescape(result)`：把 `&#8217;`、`&amp;` 這類 HTML 編碼換回原本的字（`’`、`&`）。它和網頁版 `make_row` 裡的 `html.escape` 方向相反：escape 把符號換成編碼，unescape 把編碼換回符號。
+- 放的位置：去掉標籤之後、整理空白之前。先去標籤，標題裡真的寫著 `x &lt; y` 時，換回來的 `<` 不會被當成標籤刪掉；整理空白放最後，`&nbsp;` 換回來的空白也會一起被整理。
+- 代價：來源如果連標籤都編碼成 `&lt;b&gt;`，換回來後會留下 `<b>` 這幾個字。網頁版輸出時還會 escape 一次，不會變成真的粗體。
+- 寫在原本的 `return` 這一行，不另加一行，程式維持 230 行，其他函式的行號都不變（Austin 2026-12-11 選的）。
+
 ```python
 def simplify(text):
     result = ""
