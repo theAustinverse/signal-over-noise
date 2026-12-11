@@ -2,10 +2,14 @@
 
 import html
 import pathlib
+import socket
 import time
 import webbrowser
 
 import feedparser
+
+# 每個來源最多等 20 秒；超過就讓連線失敗，由 fetch_feed 跳過這個來源
+socket.setdefaulttimeout(20)
 
 # ===== 第 1 段：讀設定檔 =====
 # 讀一個文字檔，把每一行放進清單回傳；空白行和 # 開頭的註解行跳過
@@ -37,9 +41,13 @@ def make_news(entry, url):
         "source": url.split("/")[2].replace("www.", ""),
     }
 
-# 抓一個 RSS 來源，每則新聞交給 make_news 整理，放進清單回傳
+# 抓一個 RSS 來源，每則新聞交給 make_news 整理，放進清單回傳；連線逾時或失敗就跳過
 def fetch_feed(url):
-    feed = feedparser.parse(url)
+    try:
+        feed = feedparser.parse(url)
+    except OSError as error:
+        print("警告：這個來源連線逾時或失敗，跳過：", url, error)
+        return []
     if len(feed.entries) == 0:
         print("警告：這個來源抓不到新聞，跳過：", url)
         return []
@@ -57,15 +65,20 @@ def fetch_all(feeds):
     return all_news
 
 # ===== 第 3 段：清理與計分 =====
-# 把 < > 包起來的 HTML 標籤換成空格、&#8217; 這類編碼換回原字，再把連續的空白併成一個
+# 判斷 < 後面那個字是不是 HTML 標籤的開頭：英文字母、/ 或 !
+def is_tag_start(char):
+    return (char.isascii() and char.isalpha()) or char == "/" or char == "!"
+
+# 把 HTML 標籤換成空格、&#8217; 這類編碼換回原字，再把連續的空白併成一個；「rate < 3%」的 < 會留著
 def clean_text(text):
     result = ""
     inside_tag = False
-    for char in text:
-        if char == "<":
+    for i in range(len(text)):
+        char = text[i]
+        if char == "<" and is_tag_start(text[i + 1:i + 2]):
             inside_tag = True
             result = result + " "
-        elif char == ">":
+        elif char == ">" and inside_tag:
             inside_tag = False
         elif not inside_tag:
             result = result + char
@@ -75,9 +88,11 @@ def clean_text(text):
 def shorten(text, limit):
     if len(text) <= limit:
         return text
-    cut = text[:limit]
+    cut = text[:limit + 1]
     if " " in cut:
         cut = cut[:cut.rfind(" ")]
+    else:
+        cut = text[:limit]
     return cut.rstrip(" ,.;:") + "…"
 
 # 轉小寫，字母和數字以外的字元都換成空格，前後各加一個空格，方便整字比對
@@ -226,11 +241,13 @@ def open_in_browser(filename):
     return url
 
 # ===== 第 7 段：主流程 =====
-# 清理每則新聞的標題和摘要：去掉 HTML 標籤和多餘空白，摘要再截到 150 個字元
+# 清理每則新聞的標題和摘要（摘要截到 150 個字元）；不是 http 開頭的連結清掉
 def clean_articles(articles):
     for article in articles:
         article["title"] = clean_text(article["title"])
         article["summary"] = shorten(clean_text(article["summary"]), 150)
+        if not article["link"].startswith("http"):
+            article["link"] = ""
 
 # 存文字版和網頁版簡報，印出前 10 則，再打開網頁版
 def save_all(articles, counts):

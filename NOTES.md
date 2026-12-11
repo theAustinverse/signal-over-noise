@@ -937,7 +937,7 @@ def make_news(entry, url):
             inside_tag = True
             result = result + " "
 ```
-- 遇到標籤開頭時補一個空格。摘要常寫成 `<p>2040</p><p>Just</p>`，原本拿掉標籤後會黏成 `2040Just`；補了空格就變成 `2040 Just`。多出來的空格最後會被 `split` 和 `join` 併掉，標題不受影響。
+- 遇到標籤開頭時補一個空格。摘要常寫成 `<p>2040</p><p>Just</p>`，原本拿掉標籤後會黏成 `2040Just`；補了空格就變成 `2040 Just`。多出來的空格最後會被 `split` 和 `join` 併掉。標題也會受影響：`Open<b>AI</b>` 會變成 `Open AI`，就對不到 OpenAI 這個關鍵字（2026-12-11 檢查發現；Austin 決定維持每個標籤都補空格，讓摘要的字一定不會黏在一起）。
 
 ```python
 def shorten(text, limit):
@@ -988,3 +988,64 @@ def clean_articles(articles):
 
 1. 為什麼摘要要先 `clean_text` 再 `shorten`？
 2. `make_row` 為什麼用 `article.get("summary", "")`，不用 `article["summary"]`？
+
+## 第 9 段：上台前修的五個問題（2026-12-11）
+
+2026-12-11 總檢查找到的問題，Austin 決定上台前就修。
+
+```python
+socket.setdefaulttimeout(20)
+```
+- 寫在 import 下面，整支程式只執行一次。之後所有網路連線最多等 20 秒，沒回應就丟出錯誤。`app.py` import 主程式時也會執行到，所以介面一樣有逾時。
+
+```python
+    try:
+        feed = feedparser.parse(url)
+    except OSError as error:
+        print("警告：這個來源連線逾時或失敗，跳過：", url, error)
+        return []
+```
+- 這是整個專案唯一的 `try`（Austin 2026-12-11 決定的例外）。實測：設了逾時以後，來源卡住時 feedparser 不會自己處理，會直接丟出 `TimeoutError`，沒接住的話整支程式中斷。
+- `try` 底下放「可能出錯的那一行」，`except OSError` 接住網路類的錯誤（`TimeoutError` 也算 `OSError` 的一種），印警告、回傳空清單，`fetch_all` 就接著抓下一個來源。
+
+```python
+def is_tag_start(char):
+    return (char.isascii() and char.isalpha()) or char == "/" or char == "!"
+```
+- 判斷 `<` 後面那個字是不是標籤的開頭。HTML 標籤長得像 `<b>`、`</p>`、`<!-- -->`，所以只有英文字母、`/`、`!` 才算。
+- `isascii()` 加 `isalpha()`：只算英文字母，中文字的 `isalpha()` 也是 True，要排除。
+
+```python
+    for i in range(len(text)):
+        char = text[i]
+        if char == "<" and is_tag_start(text[i + 1:i + 2]):
+            ...
+        elif char == ">" and inside_tag:
+```
+- 原本用 `for char in text`，看不到下一個字。改成用位置 `i` 跑，`text[i + 1:i + 2]` 就是下一個字；在最後一個字時會拿到空字串，`is_tag_start("")` 是 False，不會出錯。
+- `>` 只有在標籤裡才代表標籤結束；標題寫 `inflation > 2%` 時，`>` 會留下。
+- 修之前：`"Fed says rate < 3% likely, inflation > 2%"` 變成 `"Fed says rate 2%"`；修之後原樣保留。
+
+```python
+    cut = text[:limit + 1]
+    if " " in cut:
+        cut = cut[:cut.rfind(" ")]
+    else:
+        cut = text[:limit]
+```
+- 多看一個字：如果第 `limit + 1` 個字是空格，代表前面那個字剛好放得下，就不用退。修之前 `shorten("abcd efghi jk", 10)` 得到 `"abcd…"`，修之後是 `"abcd efghi…"`。
+- 整段都沒有空格時，切在 `limit`，結果不會超過上限。
+
+```python
+        if not article["link"].startswith("http"):
+            article["link"] = ""
+```
+- 放在 `clean_articles`，清理時就把不是 `http` 開頭的連結（例如 `javascript:`）清掉，網頁版和介面都不會出現能執行程式的連結。`make_row` 不用改。
+
+`app.py` 的 `date_key`：
+- 日期只有「月/日」，沒有年份。月份比這個月大的，例如 1 月時看到 `12/31`，算成去年，前面加 `"0"`；其他加 `"1"`。由大到小排，今年的日期就排在去年前面。沒有日期的 `--/--` 回傳空字串，排最後。
+
+### 自問
+
+1. 為什麼 `try` 只包 `feedparser.parse(url)` 那一行，不把整個函式包起來？
+2. `text[i + 1:i + 2]` 和 `text[i + 1]` 差在哪？為什麼這裡用前者？

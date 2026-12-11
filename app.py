@@ -1,6 +1,8 @@
 # Signal over Noise 本機互動介面：用 Streamlit 篩選、統計、瀏覽每日新聞
 # 執行：streamlit run app.py
 
+import time
+
 import streamlit as st
 
 import signal_over_noise as son
@@ -162,6 +164,15 @@ def load_articles():
     return son.sort_by_score(articles), counts, sources
 
 
+# 日期排序用的鍵：月份比這個月大的算去年（例如 1 月時的 12/31），排在後面；沒有日期的排最後
+def date_key(date):
+    if not date[:2].isdigit():
+        return ""
+    if int(date[:2]) > int(time.strftime("%m")):
+        return "0" + date
+    return "1" + date
+
+
 # 側欄的篩選控制項，回傳 [勾選的來源, 選的關鍵字, 最低分數, 日期, 主題]
 def sidebar_controls(articles, sources):
     st.sidebar.header("篩選")
@@ -169,7 +180,7 @@ def sidebar_controls(articles, sources):
     picked = pick_sources(sources)
     keywords = st.sidebar.multiselect("關鍵字（不選＝全部）", son.read_lines("keywords.txt"))
     min_score = st.sidebar.slider("最低分數", 1, 3, 1)
-    dates = sorted(unique_values(articles, "date"), reverse=True)
+    dates = sorted(unique_values(articles, "date"), key=date_key, reverse=True)
     date = st.sidebar.selectbox("日期", ["全部"] + dates)
     if st.sidebar.button("重新抓取"):
         load_articles.clear()

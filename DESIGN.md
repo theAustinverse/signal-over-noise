@@ -27,7 +27,7 @@
 
 互動介面（2026-12-11 Austin 指定 Streamlit 任務）：`app.py` 另外用 streamlit，`signal_over_noise.py` 仍然只用 feedparser 加標準函式庫；`app.py` 也照同樣的語法規則和 15 行上限。`app.py` 第 150 行用了 `@st.cache_data`（Streamlit 的快取寫法），和上面「不用裝飾器」不一致，這一條要不要開例外，待 Austin 決定（2026-12-11 檢查時發現）。
 
-逾時（2026-12-11 Austin 決定，報告後才實作）：`fetch_feed` 沒有逾時，來源卡住會一直等；實測設了 `socket.setdefaulttimeout` 後，feedparser 會直接拋出 `TimeoutError` 讓程式中斷。之後開放一個 try 處理這件事，只用在這裡。
+逾時（2026-12-11 Austin 決定，上台前實作）：`socket.setdefaulttimeout(20)`，`fetch_feed` 用一個 `try` 接住 `OSError`，印警告後跳過這個來源。這是整個專案唯一允許的 `try`；實測不接住的話，來源卡住時 feedparser 會丟出 `TimeoutError` 讓程式中斷。
 
 ## 二、檔案結構
 
@@ -90,6 +90,7 @@ signal_over_noise/
 | 一 | `fetch_feed` | 一個網址 | 新聞清單 | 抓一個 RSS，每則交給 `make_news` 取出標題、摘要、連結、日期（交給 `get_date`）、來源；一則都沒抓到就印警告、回傳空清單（2026-12-11 拆出 `make_news`） |
 | 一 | `fetch_all` | 網址清單 | 新聞清單 | 把所有來源的新聞合成一個清單 |
 | 三 | `clean_text` | 一段文字 | 一段文字 | 去掉 HTML 標籤（2026-12-11 起每個標籤換成一個空格），把 `&#8217;` 這類 HTML 編碼換回原本的字（2026-12-11 加），連續的空白併成一個；結果就是簡報上顯示的標題 |
+| 12/11 | `is_tag_start` | 一個字 | 是或否 | 判斷 `<` 後面那個字是不是標籤開頭（英文字母、/、!），給 `clean_text` 用 |
 | 12/11 | `shorten` | 一段文字、字數上限 | 一段文字 | 超過上限就退到最後一個空格截短，結尾加「…」；給摘要用 |
 | 三 | `simplify` | 一段文字 | 一段文字 | 轉小寫，字母和數字以外換成空格，前後各加一個空格；給 `find_keywords` 比對用 |
 | 三晚 | `find_keywords` | 標題、關鍵字清單 | 字串清單 | 標題和關鍵字都先 `simplify`，再找「 關鍵字 」，回傳符合的關鍵字（整字比對、不分大小寫） |
@@ -104,7 +105,7 @@ signal_over_noise/
 | 三晚 | `make_html` | 新聞清單、三個則數 | 一段文字 | 組出完整網頁：標題、日期、三個數字、表格；沒有新聞時改放「今天沒有符合關鍵字的新聞」 |
 | 三晚 | `save_html` | 一段文字 | 檔名 | 存成 `brief_今天日期.html` |
 | 三晚 | `open_in_browser` | 檔名 | 網址 | 用 `pathlib` 轉成絕對路徑的 `file://` 網址，用 `webbrowser` 打開 |
-| 三晚 | `clean_articles` | 新聞清單 | 無 | 每則標題交給 `clean_text`；摘要 `clean_text` 後再 `shorten` 到 150 個字元（原名 `clean_titles`，2026-12-11 連摘要一起清而改名；從 `main` 拆出來，讓 `main` 維持 15 行） |
+| 三晚 | `clean_articles` | 新聞清單 | 無 | 每則標題交給 `clean_text`；摘要 `clean_text` 後再 `shorten` 到 150 個字元；不是 http 開頭的連結清成空字串（原名 `clean_titles`，2026-12-11 連摘要一起清而改名；從 `main` 拆出來，讓 `main` 維持 15 行） |
 | 三晚 | `save_all` | 新聞清單、三個則數 | 無 | 存文字版、印前 10 則、存網頁版並打開（從 `main` 拆出來） |
 | 一到三 | `main` | 無 | 無 | 依序：讀設定、抓取、清理、評分篩選、去重複、排序，記下三個則數，交給 `save_all` |
 
@@ -166,13 +167,13 @@ flowchart TD
 - 8 個來源的使用條款（2026-12-07 的舊來源）：見第十節。2026-12-11 換成 17 個來源後，條款只讀過其中的 Federal Reserve、CNBC、BBC；其他來源的條款沒查。舊紀錄：Fed、BBC、NPR 允許；CNBC、Al Jazeera、The Guardian 的條款禁止自動程式，照字面看不允許。這 4 個來源 Austin 2026-12-07 決定先留在 feeds.txt。
 - 已解決：價值改成「減少雜訊、集中重點」，不再說新聞是「第一手」；另外加了 Fed 新聞稿當第一手官方來源（2026-12-07）。
 - 已解決：未來規劃的說法改成「開源到 GitHub，讓大家可以照著改成自己的新聞簡報」（Austin 2026-12-07）。
-- 2026-12-11 檢查發現、報告後才修的問題（Austin 決定上台前不動主程式）：
-  - `clean_text`：標題裡真的出現 `<` 時，後面到 `>` 的字會被當成標籤刪掉，例如 `"Fed says rate < 3% likely, inflation > 2%"` 變成 `"Fed says rate 2%"`。
-  - `fetch_feed`：沒有逾時，處理方式見第一節。
+- 2026-12-11 檢查發現的問題（Austin 原本決定報告後修，同日改成上台前修；第 3 項維持現狀）：
+  - 已修：`clean_text` 遇到標題裡真的 `<` 會把後面到 `>` 的字刪掉；改成 `<` 後面接英文字母、`/`、`!` 才算標籤（新增 `is_tag_start`）。
+  - 已修：`fetch_feed` 沒有逾時（見第一節）。
   - `clean_text`：每個標籤都補空格，`Open<b>AI</b>` 會變成 `Open AI`，對不到 OpenAI（Austin 決定維持每個標籤都補空格）。
-  - `shorten`：會切掉剛好放得下的字，例如 `shorten("abcd efghi jk", 10)` 得到 `"abcd…"`。
-  - `make_row`：`javascript:` 開頭的連結沒有擋。
-  - `app.py`：日期選單用「月/日」文字排序，跨年時 `12/31` 會排在 `01/02` 前面。
+  - 已修：`shorten` 會切掉剛好放得下的字；改成多看一個字再找空格。
+  - 已修：`javascript:` 這類不是 http 開頭的連結，`clean_articles` 會清掉。
+  - 已修：`app.py` 日期選單跨年排序錯；新增 `date_key`，月份比這個月大的算去年。
 
 ## 十、參考資料：RSS 使用條款（2026-12-07 讀取，簡單版）
 
