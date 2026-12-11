@@ -153,7 +153,7 @@ def load_articles():
     articles = son.fetch_all(son.read_lines("sources.txt"))
     sources = unique_values(articles, "source")
     counts = [len(articles)]
-    son.clean_titles(articles)
+    son.clean_articles(articles)
     articles = son.keep_relevant(articles, keywords)
     counts.append(len(articles))
     articles = son.remove_duplicates(articles)
@@ -206,10 +206,12 @@ def show_charts(articles):
     right.bar_chart(top, x="關鍵字", y="次數", sort="-次數")
 
 
-# 一則新聞的卡片：標題連結，下面是主題｜來源｜日期｜分數，再下面是命中的關鍵字
+# 一則新聞的卡片：標題連結、摘要（有的話），下面是主題｜來源｜日期｜分數，再下面是命中的關鍵字
 def show_card(article):
     with st.container(border=True):
-        st.markdown(md_link(article))
+        st.markdown("##### " + md_link(article))
+        if article.get("summary", "") != "":
+            st.markdown(escape_md(article["summary"]))
         info = article["topic"] + "｜" + article["source"] + "｜" + article["date"]
         st.caption(info + "｜" + str(article["score"]) + " 分")
         st.caption("命中關鍵字：" + ", ".join(article["keywords"]))
@@ -232,7 +234,7 @@ def show_results(articles):
 
 # 依序畫出標題、數字卡、側欄、圖表與結果、頁尾
 def main():
-    st.set_page_config(page_title="Signal over Noise", layout="wide")
+    st.set_page_config(page_title="Signal over Noise", layout="centered")
     st.title("Signal over Noise")
     st.write("從 AI 與總體經濟新聞裡，依關鍵字挑出值得看的")
     with st.spinner("正在抓取新聞…"):

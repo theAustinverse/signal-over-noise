@@ -915,3 +915,76 @@ def main():
 
 1. 為什麼要用 `html.escape`？
 2. `webbrowser` 和 `pathlib` 各做了什麼？
+
+## 第 8 段：新聞摘要與電子報風樣式（2026-12-11）
+
+Austin 決定：用各來源 RSS 自帶的摘要，截到 150 個字元，顯示在網頁簡報和 Streamlit 卡片上；計分仍然只看標題。樣式改成電子報風，只換 CSS，表格結構不動。
+
+```python
+def make_news(entry, url):
+    return {
+        "title": entry.get("title", ""),
+        "summary": entry.get("summary", ""),
+        ...
+    }
+```
+- 原本這個 dict 寫在 `fetch_feed` 的迴圈裡。多存一個 `"summary"` 會讓 `fetch_feed` 變 16 行，超過 15 行的上限，所以把整理一則新聞的部分拆成 `make_news`。
+- `entry.get("summary", "")`：RSS 有摘要就拿，沒有（Nature、ECB）就給空字串，後面的程式不用另外判斷有沒有這個欄位。
+- `fetch_feed` 的迴圈現在只剩 `news_list.append(make_news(entry, url))`。
+
+```python
+        if char == "<":
+            inside_tag = True
+            result = result + " "
+```
+- 遇到標籤開頭時補一個空格。摘要常寫成 `<p>2040</p><p>Just</p>`，原本拿掉標籤後會黏成 `2040Just`；補了空格就變成 `2040 Just`。多出來的空格最後會被 `split` 和 `join` 併掉，標題不受影響。
+
+```python
+def shorten(text, limit):
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    if " " in cut:
+        cut = cut[:cut.rfind(" ")]
+    return cut.rstrip(" ,.;:") + "…"
+```
+- 沒超過 `limit` 就原樣回傳。
+- `text[:limit]`：先取前 `limit` 個字元。
+- `cut.rfind(" ")`：找最後一個空格的位置，切到那裡，英文字就不會被切一半。整段都沒有空格（例如很長的網址）就不退。
+- `rstrip(" ,.;:")`：去掉結尾的空格和標點，再接「…」，不會出現 `which,…`。
+- IEEE Spectrum 的 RSS 摘要其實是全文，平均約 7,800 個字元，所以一定要截。
+
+```python
+def clean_articles(articles):
+    for article in articles:
+        article["title"] = clean_text(article["title"])
+        article["summary"] = shorten(clean_text(article["summary"]), 150)
+```
+- 原本叫 `clean_titles`，現在連摘要一起清，所以改名。`app.py` 的 `load_articles` 也改呼叫它。
+- 摘要先 `clean_text`（去標籤、換回編碼、併空白），再 `shorten`。順序反過來的話，標籤也會算進 150 個字元。
+
+```python
+    summary = html.escape(article.get("summary", ""))
+    ...
+    row = row + '<td><a href="' + link + '" target="_blank">' + title + "</a>"
+    row = row + '<div class="summary">' + summary + "</div></td></tr>"
+```
+- `article.get("summary", "")`：舊測試的假新聞沒有 `"summary"`，用 `get` 才不會出錯。
+- 摘要也要 `html.escape`，理由和標題一樣：摘要裡的 `<`、`&` 不能弄壞網頁。
+- `<div class="summary">`：一塊放摘要的區域，`class` 讓 `STYLE` 可以替它設字級和顏色。摘要是空的時候，`STYLE` 裡的 `.summary:empty { display: none; }` 讓它不佔位置。
+
+`STYLE`（電子報風）：
+- 米白底 `#faf7f0`、置中窄欄 `max-width: 860px`、大標和新聞標題用襯線字 Georgia，名次是紅棕色 `#b5442c` 大數字，其他欄位是小灰字。
+- 字型把 `"Segoe UI", Arial` 排在中文字型前面，`’` 這類英文標點才不會被中文字型畫成全形寬。
+- 舊測試第 53 項檢查 `padding: 6px 10px`、`border-bottom: 1px solid #ddd`、`th { background`，這幾條基本規則保留，間距是在後面另外加規則放大。
+
+`app.py`：
+- `.streamlit/config.toml` 設定同一套配色和字型（`chartCategoricalColors` 讓長條圖變紅棕色），Streamlit 啟動時會自動讀。
+- `layout="centered"`：版面改成置中窄欄。
+- 卡片標題前加 `"##### "`，變成小標題，就會用設定裡的襯線字。
+- 有摘要才 `st.markdown(escape_md(...))`，`escape_md` 避免摘要裡的 `*`、`$` 被當成格式。
+
+### 自問
+
+1. 為什麼摘要要先 `clean_text` 再 `shorten`？
+2. `make_row` 為什麼用 `article.get("summary", "")`，不用 `article["summary"]`？

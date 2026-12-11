@@ -1,0 +1,13 @@
+# 互動介面的樣式（電子報風）：米白底、深色字、標題用襯線字，和網頁版簡報同一套顏色
+[theme]
+base = "light"
+primaryColor = "#b5442c"
+backgroundColor = "#faf7f0"
+secondaryBackgroundColor = "#f1ece1"
+textColor = "#1f1d1a"
+linkColor = "#1f1d1a"
+borderColor = "#e3ddd0"
+baseRadius = "small"
+font = "Segoe UI, Arial, Microsoft JhengHei, PingFang TC, sans-serif"
+headingFont = "Georgia, Noto Serif TC, serif"
+chartCategoricalColors = ["#b5442c"]

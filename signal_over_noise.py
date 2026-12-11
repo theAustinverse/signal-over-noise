@@ -27,7 +27,17 @@ def get_date(entry):
         return "--/--"
     return time.strftime("%m/%d", published)
 
-# 抓一個 RSS 來源，把每則新聞的標題、連結、日期、來源放進 dict，整理成清單回傳
+# 把一則 RSS 新聞的標題、摘要、連結、日期、來源放進 dict 回傳
+def make_news(entry, url):
+    return {
+        "title": entry.get("title", ""),
+        "summary": entry.get("summary", ""),
+        "link": entry.get("link", ""),
+        "date": get_date(entry),
+        "source": url.split("/")[2].replace("www.", ""),
+    }
+
+# 抓一個 RSS 來源，每則新聞交給 make_news 整理，放進清單回傳
 def fetch_feed(url):
     feed = feedparser.parse(url)
     if len(feed.entries) == 0:
@@ -35,13 +45,7 @@ def fetch_feed(url):
         return []
     news_list = []
     for entry in feed.entries:
-        news = {
-            "title": entry.get("title", ""),
-            "link": entry.get("link", ""),
-            "date": get_date(entry),
-            "source": url.split("/")[2].replace("www.", ""),
-        }
-        news_list.append(news)
+        news_list.append(make_news(entry, url))
     return news_list
 
 # 依序抓每一個來源，把所有新聞合成一個清單
@@ -53,18 +57,28 @@ def fetch_all(feeds):
     return all_news
 
 # ===== 第 3 段：清理與計分 =====
-# 去掉 < > 包起來的 HTML 標籤，再把連續的空白併成一個
+# 把 < > 包起來的 HTML 標籤換成空格、&#8217; 這類編碼換回原字，再把連續的空白併成一個
 def clean_text(text):
     result = ""
     inside_tag = False
     for char in text:
         if char == "<":
             inside_tag = True
+            result = result + " "
         elif char == ">":
             inside_tag = False
         elif not inside_tag:
             result = result + char
     return " ".join(html.unescape(result).split())
+
+# 文字超過 limit 個字元就截短：退到最後一個空格，不把字切一半，結尾加「…」
+def shorten(text, limit):
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    if " " in cut:
+        cut = cut[:cut.rfind(" ")]
+    return cut.rstrip(" ,.;:") + "…"
 
 # 轉小寫，字母和數字以外的字元都換成空格，前後各加一個空格，方便整字比對
 def simplify(text):
@@ -134,24 +148,41 @@ def save_brief(text):
     return filename
 
 # ===== 第 6 段：產生網頁版簡報 =====
-# 網頁的樣式：字型、行距、最大寬度，表格的框線、對齊、內距和表頭底色
+# 網頁的樣式（電子報風）：米白底、置中窄欄、襯線大標，表格只留細分隔線，標題連結不加底線
 STYLE = """<style>
-body { font-family: sans-serif; line-height: 1.6; max-width: 960px; }
-table { border-collapse: collapse; }
+body { margin: 0 auto; padding: 48px 24px; max-width: 860px; line-height: 1.6;
+  background: #faf7f0; color: #1f1d1a;
+  font-family: "Segoe UI", Arial, "Microsoft JhengHei", "PingFang TC", sans-serif; }
+h1 { margin: 0; font-family: Georgia, "Noto Serif TC", serif; font-size: 44px; }
+h1 + p { margin: 4px 0 0; color: #8a8378; }
+h1 + p + p { margin: 0 0 24px; padding-bottom: 16px; color: #8a8378;
+  border-bottom: 3px double #1f1d1a; }
+table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #ddd; }
-th { background: #f2f2f2; white-space: nowrap; }
+th { background: transparent; white-space: nowrap; font-weight: normal; }
+th, td { vertical-align: top; color: #8a8378; font-size: 13px; }
+td { padding-top: 14px; padding-bottom: 14px; }
+td:first-child { color: #b5442c; font-family: Georgia, serif; font-size: 20px; }
+td:last-child { color: #1f1d1a; font-family: Georgia, "Noto Serif TC", serif; font-size: 18px; }
+a { color: inherit; text-decoration: none; }
+a:hover { color: #b5442c; text-decoration: underline; }
+.summary { margin-top: 6px; color: #5f594f; font-size: 14px; line-height: 1.5;
+  font-family: "Segoe UI", Arial, "Microsoft JhengHei", sans-serif; }
+.summary:empty { display: none; }
 </style>
 """
 
-# 把一則新聞排成表格的一列：名次、分數、命中關鍵字、來源、日期、標題連結
+# 把一則新聞排成表格的一列：名次、分數、命中關鍵字、來源、日期、標題連結，標題下面放摘要
 def make_row(rank, article):
     words = html.escape(", ".join(article["keywords"]))
     link = html.escape(article["link"])
     title = html.escape(article["title"])
+    summary = html.escape(article.get("summary", ""))
     row = "<tr><td>" + str(rank) + "</td><td>" + str(article["score"]) + "</td>"
     row = row + "<td>" + words + "</td><td>" + html.escape(article["source"]) + "</td>"
     row = row + "<td>" + html.escape(article["date"]) + "</td>"
-    row = row + '<td><a href="' + link + '" target="_blank">' + title + "</a></td></tr>"
+    row = row + '<td><a href="' + link + '" target="_blank">' + title + "</a>"
+    row = row + '<div class="summary">' + summary + "</div></td></tr>"
     return row
 
 # 把所有新聞排成一個表格，名次從 1 開始
@@ -195,10 +226,11 @@ def open_in_browser(filename):
     return url
 
 # ===== 第 7 段：主流程 =====
-# 把每則新聞的標題去掉 HTML 標籤和多餘空白
-def clean_titles(articles):
+# 清理每則新聞的標題和摘要：去掉 HTML 標籤和多餘空白，摘要再截到 150 個字元
+def clean_articles(articles):
     for article in articles:
         article["title"] = clean_text(article["title"])
+        article["summary"] = shorten(clean_text(article["summary"]), 150)
 
 # 存文字版和網頁版簡報，印出前 10 則，再打開網頁版
 def save_all(articles, counts):
@@ -216,7 +248,7 @@ def main():
     articles = fetch_all(feeds)
     print("一共抓到", len(articles), "則新聞")
     counts = [len(articles)]
-    clean_titles(articles)
+    clean_articles(articles)
     articles = keep_relevant(articles, keywords)
     print("篩選後剩", len(articles), "則")
     counts.append(len(articles))
