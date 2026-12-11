@@ -6,30 +6,51 @@
 
 ## 快速開始
 
-### 1. 下載程式
+### 最簡單的方式（不用寫程式）
 
-兩種方式擇一：
+1. 在 GitHub 頁面按綠色的 Code 按鈕 → Download ZIP，下載後解壓縮。資料夾名稱會是 `signal-over-noise-main`。
+2. 安裝 Python，建議 3.13 或 3.14：https://www.python.org/downloads/
+   - Windows 安裝畫面最下面，一定要勾選「Add python.exe to PATH」。
+   - 裝完先確認：Windows 打開「命令提示字元」輸入 `python --version`，Mac 打開「終端機」輸入 `python3 --version`，看到 `Python 3.13.x` 或 `Python 3.14.x` 就對了。Windows 輸入 `python` 卻跳出 Microsoft Store，代表安裝時沒勾 PATH，要重新安裝並勾選。
+3. 打開解壓縮後的資料夾：
+   - Windows：雙擊 `run.bat`。
+   - Mac：對 `run.command` 按右鍵 → 打開。第一次會被系統擋下，說無法確認開發者，選「打開」允許它執行。
+     如果跳出的視窗沒有「打開」可以選，到「系統設定 → 隱私權與安全性」，往下找到 run.command 被擋的訊息，按「強制打開」。
+4. 第一次會自動建立虛擬環境、安裝套件，大約要幾分鐘；之後再打開就直接啟動。
+5. 瀏覽器會自動打開 http://localhost:8501。介面第一次載入大約要等 20 秒，畫面沒動是正常的。
+6. 要關閉時，在跑著的那個黑色視窗按 Ctrl+C（Mac 是 Control+C），再關掉視窗。只關瀏覽器分頁不會停止介面。
 
-- 在 GitHub 頁面按綠色的 Code 按鈕 → Download ZIP，下載後解壓縮。資料夾名稱會是 `signal-over-noise-main`。
+### Python 版本的依據
+
+- streamlit 1.68.0 在 PyPI 標示 `Requires-Python: >=3.11`，分類列出 Python 3.11 到 3.15：https://pypi.org/project/streamlit/1.68.0/
+- 2026-12-11 在 Python 3.14 安裝時，裝到的 numpy 2.5.5、pandas 3.1.2、pyarrow 26.0.1、pillow 13.0.0，在 PyPI 都有 Python 3.13 和 3.14 的 Windows 與 macOS 安裝檔；其中 numpy 2.5.5 要 Python 3.12 以上：https://pypi.org/project/numpy/2.5.5/ 、https://pypi.org/project/pandas/3.1.2/ 、https://pypi.org/project/pyarrow/26.0.1/ 、https://pypi.org/project/pillow/13.0.0/
+- 實際測過的只有 Python 3.14（Windows）。
+
+### 進階：用 VS Code 執行和修改程式
+
+#### 1. 下載程式
+
+兩種方式擇一。git 是選用的，沒裝 git 就用 ZIP。
+
+- 在 GitHub 頁面按綠色的 Code 按鈕 → Download ZIP，下載後解壓縮。
 - 用 git 下載：
 
   ```
   git clone https://github.com/theAustinverse/signal-over-noise.git
   ```
 
-### 2. 安裝 Python 和 VS Code
+#### 2. 安裝 Python 和 VS Code
 
-1. 安裝 Python 3.11 以上（開發時用 Python 3.14）：https://www.python.org/downloads/
-   - Windows 安裝時，記得勾選「Add python.exe to PATH」。
+1. 安裝 Python，建議 3.13 或 3.14（見上面「最簡單的方式」第 2 步）。
 2. 安裝 VS Code：https://code.visualstudio.com/
 3. 在 VS Code 左邊的 Extensions 搜尋「Python」，安裝 Microsoft 出的 Python 擴充套件：https://marketplace.visualstudio.com/items?itemName=ms-python.python
 
-### 3. 用 VS Code 打開專案
+#### 3. 用 VS Code 打開專案
 
-1. File → Open Folder，選剛才下載的專案資料夾。
+1. File → Open Folder，選剛才下載的專案資料夾。VS Code 問「是否信任這個資料夾的作者」時，按信任。
 2. 按 Ctrl+`（反引號，在 Esc 下面）打開終端機。終端機會自動停在專案資料夾，之後的指令都在這裡輸入。
 
-### 4. 建立虛擬環境並安裝套件
+#### 4. 建立虛擬環境並安裝套件
 
 第一次使用才需要做。虛擬環境 `.venv` 會把這個專案的套件和電腦上其他 Python 專案分開。
 
@@ -49,9 +70,9 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-啟動成功後，終端機每一行開頭會出現 `(.venv)`。之後每次重新打開終端機，都要先執行上面第二行啟動虛擬環境，再執行程式。
+啟動成功後，終端機每一行開頭會出現 `(.venv)`。之後每次重新打開終端機，都要先執行上面第二行啟動虛擬環境，再執行程式；沒啟動就執行，會出現 `No module named feedparser`。
 
-### 5. 執行
+#### 5. 執行
 
 主程式（抓新聞、存成 txt 和網頁，並自動打開網頁）：
 
@@ -59,7 +80,7 @@ pip install -r requirements.txt
 python signal_over_noise.py
 ```
 
-互動介面（瀏覽器打開 http://localhost:8501，通常會自己打開）：
+互動介面（瀏覽器打開 http://localhost:8501，通常會自己打開；第一次載入大約要等 20 秒）：
 
 ```
 streamlit run app.py
@@ -69,14 +90,18 @@ streamlit run app.py
 
 ### 常見問題
 
+- 雙擊 `run.bat` 說找不到 Python：照「最簡單的方式」第 2 步安裝並勾選 PATH，再雙擊一次。
+- 輸入 `python` 跳出 Microsoft Store：安裝 Python 時沒勾「Add python.exe to PATH」，重新安裝並勾選。
+- `No module named feedparser`：終端機沒有先啟動 `.venv`，照進階第 4 步的第二行啟動後再執行。
 - PowerShell 顯示不允許執行 `Activate.ps1`（訊息裡有 running scripts is disabled）：執行下面這行，再重新啟動虛擬環境。它只改你這個使用者的設定，允許執行本機的腳本。
 
   ```
   Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
   ```
 
-- 找不到 `keywords.txt`（`FileNotFoundError`）：程式用相對路徑找設定檔，要在專案資料夾裡執行。先用 `cd` 進到專案資料夾，或照第 3 步用 VS Code 打開專案資料夾。
+- 找不到 `keywords.txt`（`FileNotFoundError`）：程式用相對路徑找設定檔，要在專案資料夾裡執行。先用 `cd` 進到專案資料夾，或照進階第 3 步用 VS Code 打開專案資料夾。
 - Streamlit 第一次啟動時問 email：直接按 Enter 跳過就好。
+- 介面打開後畫面一直沒動：第一次要抓 17 個來源的新聞，大約要等 20 秒。
 
 ## 動機
 
@@ -123,6 +148,8 @@ signal-over-noise/
 ├── keywords.txt           關鍵字，一行一個，可以是詞組
 ├── keywords_ai.txt        AI 主題的關鍵字，互動介面用來分 AI／總經
 ├── sources.txt            RSS 網址，一行一個
+├── run.bat                Windows 一鍵啟動
+├── run.command            Mac 一鍵啟動
 ├── requirements.txt       需要安裝的套件（feedparser 6.0.14、streamlit 1.68.0）
 ├── .streamlit/config.toml 互動介面的配色和字型
 ├── LICENSE                MIT 授權
@@ -135,7 +162,7 @@ signal-over-noise/
 
 ## 已知限制
 
-- 單字比對會混進雜訊：標題只要碰到關鍵字就會被收進來，就算內容和 AI 或經濟無關。例如 trade、tariff、markets 這類字，也會對到其他主題的新聞。
+- 單字比對會混進雜訊：標題只要碰到關鍵字就會被收進來，就算內容和 AI 或經濟無關。例如 chip、Gemini、economy 這類字，也可能對到其他主題的新聞（洋芋片、星座、一般生活新聞）。
 - 只去除完全相同的標題：不同媒體報導同一件事、標題寫法不一樣時，會被當成不同新聞。
 - 日期可能差一天：日期用 UTC 時間計算，和台灣時間比對時可能差一天。
 

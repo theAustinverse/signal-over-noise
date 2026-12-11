@@ -1,0 +1,3 @@
+# 啟動檔的換行：Windows 的 .bat 用 CRLF，Mac 的 .command 用 LF
+*.bat text eol=crlf
+*.command text eol=lf
