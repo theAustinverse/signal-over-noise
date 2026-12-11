@@ -4,6 +4,80 @@
 
 這是台北商業大學（NTUB）證照班的 Python 期末專題。
 
+## 快速開始
+
+### 1. 下載程式
+
+兩種方式擇一：
+
+- 在 GitHub 頁面按綠色的 Code 按鈕 → Download ZIP，下載後解壓縮。資料夾名稱會是 `signal-over-noise-main`。
+- 用 git 下載：
+
+  ```
+  git clone https://github.com/theAustinverse/signal-over-noise.git
+  ```
+
+### 2. 安裝 Python 和 VS Code
+
+1. 安裝 Python 3.11 以上（開發時用 Python 3.14）：https://www.python.org/downloads/
+   - Windows 安裝時，記得勾選「Add python.exe to PATH」。
+2. 安裝 VS Code：https://code.visualstudio.com/
+3. 在 VS Code 左邊的 Extensions 搜尋「Python」，安裝 Microsoft 出的 Python 擴充套件：https://marketplace.visualstudio.com/items?itemName=ms-python.python
+
+### 3. 用 VS Code 打開專案
+
+1. File → Open Folder，選剛才下載的專案資料夾。
+2. 按 Ctrl+`（反引號，在 Esc 下面）打開終端機。終端機會自動停在專案資料夾，之後的指令都在這裡輸入。
+
+### 4. 建立虛擬環境並安裝套件
+
+第一次使用才需要做。虛擬環境 `.venv` 會把這個專案的套件和電腦上其他 Python 專案分開。
+
+Windows（PowerShell）：
+
+```
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+Mac（Terminal）：
+
+```
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+啟動成功後，終端機每一行開頭會出現 `(.venv)`。之後每次重新打開終端機，都要先執行上面第二行啟動虛擬環境，再執行程式。
+
+### 5. 執行
+
+主程式（抓新聞、存成 txt 和網頁，並自動打開網頁）：
+
+```
+python signal_over_noise.py
+```
+
+互動介面（瀏覽器打開 http://localhost:8501，通常會自己打開）：
+
+```
+streamlit run app.py
+```
+
+要停止時，在終端機按 Ctrl+C。只關瀏覽器分頁不會停止互動介面。
+
+### 常見問題
+
+- PowerShell 顯示不允許執行 `Activate.ps1`（訊息裡有 running scripts is disabled）：執行下面這行，再重新啟動虛擬環境。它只改你這個使用者的設定，允許執行本機的腳本。
+
+  ```
+  Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+  ```
+
+- 找不到 `keywords.txt`（`FileNotFoundError`）：程式用相對路徑找設定檔，要在專案資料夾裡執行。先用 `cd` 進到專案資料夾，或照第 3 步用 VS Code 打開專案資料夾。
+- Streamlit 第一次啟動時問 email：直接按 Enter 跳過就好。
+
 ## 動機
 
 每天的新聞很多，跟 AI 和全球經濟有關的只占一部分。這個工具想減少雜訊，把重點集中在一份簡報裡。
@@ -26,47 +100,18 @@
 
 來源沒有提供日期時，開頭會顯示 `[--/--]`。
 
-## 安裝與執行
-
-1. 安裝 Python 3（開發時用的是 Python 3.14）。
-2. 先 `cd` 進專案資料夾，安裝套件：
-
-   ```
-   pip install -r requirements.txt
-   ```
-
-3. 想改關鍵字或新聞來源，就編輯 `keywords.txt` 或 `sources.txt`，一行一個，`#` 開頭的行是註解，程式會跳過，不用改程式。
-4. 在專案資料夾裡執行：
-
-   ```
-   python signal_over_noise.py
-   ```
-
-   程式用相對路徑找 `keywords.txt` 和 `sources.txt`，站在別的資料夾執行會找不到檔案。
-
 ## 互動介面
 
-`app.py` 是本機用的互動介面（Streamlit），在瀏覽器裡依來源、關鍵字、最低分數、日期和主題（AI／總經）篩選新聞，看各來源則數和關鍵字命中次數的長條圖，用卡片或表格瀏覽結果。只在自己的電腦上跑，沒有部署到網路上。
+`app.py` 是本機用的互動介面（Streamlit），在瀏覽器裡依來源、關鍵字、最低分數、日期和主題（AI／總經）篩選新聞，看各來源則數和關鍵字命中次數的長條圖，用卡片或表格瀏覽結果。只在自己的電腦上跑，沒有部署到網路上。安裝和啟動方式見「快速開始」。
 
-1. 第一次使用，先在專案資料夾建立 `.venv` 並安裝套件：
+## 改關鍵字或新聞來源
 
-   ```
-   python -m venv .venv
-   .\.venv\Scripts\pip.exe install -r requirements.txt
-   ```
-
-2. 啟動：
-
-   ```
-   .\.venv\Scripts\streamlit.exe run app.py
-   ```
-
-3. 瀏覽器打開 http://localhost:8501 （通常會自己打開）。
-4. 要關閉時，在執行它的終端機按 Ctrl+C；只關瀏覽器分頁不會停止它。
+編輯 `keywords.txt` 或 `sources.txt` 就好，不用改程式。一行一個，`#` 開頭的行是註解，程式會跳過。互動介面的主題分類另外讀 `keywords_ai.txt`，改 AI 關鍵字時兩個檔要一起改。
 
 ## 使用的套件
 
 - [feedparser](https://pypi.org/project/feedparser/) 6.0.14：解析 RSS
+- [streamlit](https://pypi.org/project/streamlit/) 1.68.0：互動介面（只有 `app.py` 用到）
 - 其餘都是 Python 標準函式庫：`time`、`html`、`pathlib`、`webbrowser`
 
 ## 檔案結構
@@ -74,9 +119,11 @@
 ```
 signal-over-noise/
 ├── signal_over_noise.py   主程式
+├── app.py                 互動介面（Streamlit）
 ├── keywords.txt           關鍵字，一行一個，可以是詞組
+├── keywords_ai.txt        AI 主題的關鍵字，互動介面用來分 AI／總經
 ├── sources.txt            RSS 網址，一行一個
-├── requirements.txt       需要安裝的套件（feedparser 6.0.14）
+├── requirements.txt       需要安裝的套件（feedparser 6.0.14、streamlit 1.68.0）
 ├── DESIGN.md              設計決定與計畫
 ├── NOTES.md               每段程式的逐行說明
 └── README.md              這份說明
@@ -94,4 +141,4 @@ signal-over-noise/
 
 這是個人學習專案，不轉載文章內容，簡報裡只有新聞標題、來源網站和發布日期。
 
-部分來源（如 The Guardian、CNBC、Al Jazeera）的使用條款限制自動抓取，使用者需要自行遵守各來源的條款。
+部分來源的使用條款可能限制自動抓取，使用者需要自行查看並遵守各來源的條款。
